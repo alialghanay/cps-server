@@ -48,6 +48,8 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     # local
     'user',
+    'management',
+    'file',
 ]
 
 MIDDLEWARE = [
