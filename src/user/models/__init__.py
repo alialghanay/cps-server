@@ -1,14 +1,7 @@
-from django.contrib.auth.models import AbstractUser
-from django.db import models
+from .user import User
+from .admin import Admin
+from .doctor import Doctor
+from .patient import Patient
+from .reception import Reception
 
-class User(AbstractUser):
-    ROLE_CHOICES = [
-        ('admin', 'Admin'),
-        ('reception', 'Reception'),
-        ('doctor', 'Doctor'),
-        ('patient', 'Patient'),
-    ]
-    role = models.CharField(max_length=50, choices=ROLE_CHOICES, default='patient')
-
-    def __str__(self):
-        return f"{self.username} ({self.role})"
+__all__ = ['User', 'Admin', 'Doctor', 'Patient', 'Reception']

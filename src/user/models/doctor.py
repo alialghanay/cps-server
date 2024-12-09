@@ -1,4 +1,4 @@
-from . import User
+from .user import User
 
 class Doctor(User):
     class Meta:
