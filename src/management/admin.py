@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Department, MedicalFacility, Tumor, Organ, System, SubOrgan
+from .models import Department, MedicalFacility, Tumor, Organ, System, SubOrgan, Cytology
 
 @admin.register(MedicalFacility)
 class MedicalFacilityAdmin(admin.ModelAdmin):
@@ -23,4 +23,8 @@ class SubOrganAdmin(admin.ModelAdmin):
 
 @admin.register(Department)
 class DepartmentAdmin(admin.ModelAdmin):
+    pass
+
+@admin.register(Cytology)
+class CytologyAdmin(admin.ModelAdmin):
     pass

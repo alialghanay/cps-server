@@ -1,23 +1,25 @@
+from django.core.exceptions import ValidationError
 from django.db import models
-
-class System(models.Model):
-    name = models.CharField(max_length=255, unique=True)
-
-    def __str__(self):
-        return self.name
+from .systems import System
 
 class Organ(models.Model):
     name = models.CharField(max_length=255)
-    code = models.CharField(max_length=50, blank=True, null=True)
     system = models.ForeignKey(System, on_delete=models.CASCADE, related_name="organs")
 
+    def clean(self):
+        if self.system.type != 'organ':
+            raise ValidationError(f"The system '{self.system.name}' must have type 'organ'.")
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"{self.code} - {self.name}" if self.code else self.name
+        return f"{self.name} ({self.system.name})"
 
 class SubOrgan(models.Model):
     name = models.CharField(max_length=255)
-    code = models.CharField(max_length=50, blank=True, null=True) 
     organ = models.ForeignKey(Organ, on_delete=models.CASCADE, related_name="suborgans")
 
     def __str__(self):
-        return f"{self.code} - {self.name}" if self.code else self.name
+        return f"{self.name} - {self.organ}"
