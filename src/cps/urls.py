@@ -16,6 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from django.urls.conf import include
 
 admin.site.site_header = "CPS Admin Panel"
 admin.site.site_title = "CPS Admin"
@@ -23,4 +24,6 @@ admin.site.index_title = "Welcome to CPS server Administration"
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('management/', include('management.urls')),
+    path('auth/', include('user.urls')),
 ]

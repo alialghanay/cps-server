@@ -1,6 +1,6 @@
 from rest_framework import viewsets
-from models import Tumor
-from serializers import TumorSerializer
+from management.models import Tumor
+from management.serializers import TumorSerializer
 
 class TumorViewSet(viewsets.ModelViewSet):
     queryset = Tumor.objects.all()

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from models import MedicalFacility
+from management.models import MedicalFacility
 
 class MedicalFacilitySerializer(serializers.ModelSerializer):
     class Meta:

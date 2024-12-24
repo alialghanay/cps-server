@@ -1,23 +1,25 @@
 from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin
-from .models import User, Patient, Doctor, Reception, Admin
-
-@admin.register(User)
-class CustomUserAdmin(UserAdmin):
-    pass
+from .models import Admin, Doctor, Patient, Reception
 
 @admin.register(Admin)
 class AdminAdmin(admin.ModelAdmin):
-    pass
+    list_display = ('username', 'email', 'is_active', 'is_staff')
+    search_fields = ('username', 'email')
 
-@admin.register(Patient)
-class PatientAdmin(admin.ModelAdmin):
-    pass
 
 @admin.register(Doctor)
 class DoctorAdmin(admin.ModelAdmin):
-    pass
+    list_display = ('username', 'email', 'doctor_type', 'is_active')
+    search_fields = ('username', 'email')
+
+
+@admin.register(Patient)
+class PatientAdmin(admin.ModelAdmin):
+    list_display = ('username', 'email', 'is_active')
+    search_fields = ('username', 'email')
+
 
 @admin.register(Reception)
 class ReceptionAdmin(admin.ModelAdmin):
-    pass
+    list_display = ('username', 'email', 'is_active')
+    search_fields = ('username', 'email')

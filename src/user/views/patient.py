@@ -1,9 +1,10 @@
 from rest_framework import viewsets
-from models import User
-from serializers import UserSerializer
-from permissions import IsPatient
+from user.models import Patient
+from user.serializers import PatientSerializer
+from user.permissions import IsPatient
 
 class PatientViewSet(viewsets.ModelViewSet):
-    queryset = User.objects.filter(role='patient')
-    serializer_class = UserSerializer
+    # Querying the Patient model directly
+    queryset = Patient.objects.all()
+    serializer_class = PatientSerializer
     permission_classes = [IsPatient]

@@ -1,9 +1,10 @@
 from rest_framework import viewsets
-from models import User
-from serializers import UserSerializer
-from permissions import IsAdmin
+from user.models import Admin
+from user.serializers import AdminSerializer
+from user.permissions import IsAdmin
 
 class AdminViewSet(viewsets.ModelViewSet):
-    queryset = User.objects.filter(role='admin')
-    serializer_class = UserSerializer
+    # Now querying for Admin model directly, no need for role filtering
+    queryset = Admin.objects.all()  # Admins are directly retrieved here
+    serializer_class = AdminSerializer
     permission_classes = [IsAdmin]

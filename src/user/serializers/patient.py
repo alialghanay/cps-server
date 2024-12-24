@@ -1,7 +1,7 @@
 from rest_framework import serializers
-from models import User
+from user.models import Patient
 
 class PatientSerializer(serializers.ModelSerializer):
     class Meta:
-        model = User
+        model = Patient
         fields = '__all__'

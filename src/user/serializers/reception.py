@@ -1,7 +1,7 @@
 from rest_framework import serializers
-from models import User
+from user.models import Reception
 
 class ReceptionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = User
+        model = Reception
         fields = '__all__'

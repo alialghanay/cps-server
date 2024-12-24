@@ -1,5 +1,6 @@
-from . import AbstractPermission
+from .abstract_permission import AbstractPermission
 
 class IsAdmin(AbstractPermission):
     def has_permission(self, request, view):
-        return request.user.role == 'admin'
+        # Check if the user is a superuser (for admin access)
+        return request.user.is_superuser

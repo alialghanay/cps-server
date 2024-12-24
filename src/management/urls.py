@@ -1,10 +1,15 @@
 from django.urls import path, include
-from views import MedicalFacilityViewSet, TumorViewSet
+from .views import MedicalFacilityViewSet, TumorViewSet, SubOrganViewSet, OrganViewSet, SystemsViewSet, CytologyViewSet, DepartmentViewSet
 from rest_framework.routers import DefaultRouter
 
 router = DefaultRouter()
-router.register(r'medical-facility', MedicalFacilityViewSet, basename='admin')
-router.register(r'tumor', TumorViewSet, basename='reception')
+router.register(r'medical-facility', MedicalFacilityViewSet, basename='medical-facility')
+router.register(r'tumor', TumorViewSet, basename='tumor')
+router.register(r'sub-organ', SubOrganViewSet, basename='sub-organ')
+router.register(r'organ', OrganViewSet, basename='organ')
+router.register(r'systems', SystemsViewSet, basename='systems')
+router.register(r'cytology', CytologyViewSet, basename='cytology')
+router.register(r'department', DepartmentViewSet, basename='department')
 
 
 urlpatterns = [

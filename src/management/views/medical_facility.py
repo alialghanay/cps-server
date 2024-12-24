@@ -1,6 +1,6 @@
 from rest_framework import viewsets
-from models import MedicalFacility
-from serializers import MedicalFacilitySerializer
+from management.models import MedicalFacility
+from management.serializers import MedicalFacilitySerializer
 
 class MedicalFacilityViewSet(viewsets.ModelViewSet):
     queryset = MedicalFacility.objects.all()

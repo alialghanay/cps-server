@@ -1,5 +1,6 @@
 from django.db import models
-
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
 
 class Diagnosis(models.Model):
     macroscopic = models.TextField()
@@ -12,16 +13,18 @@ class Diagnosis(models.Model):
     timestamp = models.DateTimeField(auto_now_add=True)
     isApproved = models.BooleanField(default=False)
     diagnosis = models.TextField()
+    
+    # Generic Foreign Key Fields
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    object_id = models.PositiveIntegerField()
+    data_entry = GenericForeignKey('content_type', 'object_id')
+
     sho = models.ForeignKey(
-        'user.Doctor',
+        'user.Doctor',  # Still referencing a specific model
         on_delete=models.CASCADE,
         related_name='sho_diagnoses'
     )
-    data_entry = models.ForeignKey(
-        'user.User',
-        on_delete=models.CASCADE,
-        related_name='data_entry_diagnoses'
-    )
+
     referring_doctors = models.ManyToManyField(
         'user.Doctor',
         related_name='referring_diagnoses',

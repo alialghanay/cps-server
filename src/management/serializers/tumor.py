@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from models import Tumor
+from management.models import Tumor
 
 class TumorSerializer(serializers.ModelSerializer):
     class Meta:

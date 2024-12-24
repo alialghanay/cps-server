@@ -1,9 +1,10 @@
 from rest_framework import viewsets
-from models import User
-from serializers import UserSerializer
-from permissions import IsReception
+from user.models import Reception
+from user.serializers import ReceptionSerializer
+from user.permissions import IsReception
 
 class ReceptionViewSet(viewsets.ModelViewSet):
-    queryset = User.objects.filter(role='reception')
-    serializer_class = UserSerializer
+    # Querying the Reception model directly
+    queryset = Reception.objects.all()
+    serializer_class = ReceptionSerializer
     permission_classes = [IsReception]

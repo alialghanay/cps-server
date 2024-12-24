@@ -1,7 +1,7 @@
-from rest_framework import serializers
-from models import User
+from .otp import OTPRequestSerializer, OTPVerifySerializer
+from .admin import AdminSerializer
+from .doctor import DoctorSerializer
+from .reception import ReceptionSerializer
+from .patient import PatientSerializer
 
-class UserSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = User
-        fields = ('id', 'username', 'email', 'role')
+__all__ = ['AdminSerializer', 'DoctorSerializer', 'ReceptionSerializer', 'PatientSerializer', 'OTPRequestSerializer', 'OTPVerifySerializer']
