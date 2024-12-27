@@ -16,12 +16,16 @@ class Diagnosis(models.Model):
     
     # Generic Foreign Key Fields
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    
     object_id = models.PositiveIntegerField()
+    
     data_entry = GenericForeignKey('content_type', 'object_id')
 
     sho = models.ForeignKey(
-        'user.Doctor',  # Still referencing a specific model
-        on_delete=models.CASCADE,
+        'user.Doctor',
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
         related_name='sho_diagnoses'
     )
 
@@ -30,7 +34,11 @@ class Diagnosis(models.Model):
         related_name='referring_diagnoses',
         blank=True
     )
+
+
     toummor_type = models.ForeignKey(
         'management.Tumor',
-        on_delete=models.CASCADE
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL
     )

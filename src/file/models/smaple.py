@@ -3,11 +3,17 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 
 class SampleType(models.TextChoices):
+    
     HISTOLOGY = 'histology', 'Histology'
+    
     SECOND_OPINION = 'second_openion', 'Second Opinion'
+    
     GENETIC = 'genetic', 'Genetic'
+    
     CYTOLOGY = 'cytology', 'Cytology'
+    
     IMMUNOHISTOCHEMISTRY = 'immunohistochemistry', 'Immunohistochemistry'
+    
     REVISION = 'revision', 'Revision'
 
 class Sample(models.Model):
@@ -22,7 +28,9 @@ class Sample(models.Model):
     
     # Generic Foreign Key
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+
     object_id = models.PositiveIntegerField()
+    
     related_object = GenericForeignKey('content_type', 'object_id')
 
     def __str__(self):

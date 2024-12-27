@@ -1,5 +1,15 @@
 from django.contrib import admin
-from .models import Department, MedicalFacility, Tumor, Organ, System, SubOrgan, Cytology, National, City
+from .models import (
+    MedicalFacility,
+    Tumor,
+    Organ,
+    System,
+    SubOrgan,
+    Department,
+    Cytology,
+    National,
+    City
+)
 
 @admin.register(MedicalFacility)
 class MedicalFacilityAdmin(admin.ModelAdmin):
