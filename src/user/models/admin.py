@@ -2,6 +2,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 class Admin(AbstractUser):
+    """Custom user model for admins."""
     # Override groups to avoid clash
     groups = models.ManyToManyField(
         'auth.Group',

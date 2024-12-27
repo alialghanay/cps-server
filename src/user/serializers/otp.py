@@ -4,6 +4,7 @@ from user.models import OTP, Admin, Doctor, Patient, Reception
 
 
 class OTPRequestSerializer(serializers.Serializer):
+    ''' Serializer for OTP request '''
     email = serializers.EmailField()
     user_type = serializers.ChoiceField(choices=[
         ('admin', 'Admin'),
@@ -25,6 +26,7 @@ class OTPRequestSerializer(serializers.Serializer):
         return data
 
 class OTPVerifySerializer(serializers.Serializer):
+    ''' Serializer for OTP verification '''
     email = serializers.EmailField()
     otp_code = serializers.CharField(max_length=6)
     user_type = serializers.ChoiceField(choices=[

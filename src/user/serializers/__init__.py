@@ -3,5 +3,20 @@ from .admin import AdminSerializer
 from .doctor import DoctorSerializer
 from .reception import ReceptionSerializer
 from .patient import PatientSerializer
+from .reset_password import ResetPasswordSerializer
 
-__all__ = ['AdminSerializer', 'DoctorSerializer', 'ReceptionSerializer', 'PatientSerializer', 'OTPRequestSerializer', 'OTPVerifySerializer']
+__all__ = [
+
+    # Users
+    'AdminSerializer',
+    'DoctorSerializer',
+    'ReceptionSerializer',
+    'PatientSerializer',
+
+    # OTP
+    'OTPRequestSerializer',
+    'OTPVerifySerializer',
+
+    # Reset Password
+    'ResetPasswordSerializer',
+    ]

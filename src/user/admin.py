@@ -9,7 +9,7 @@ class AdminAdmin(admin.ModelAdmin):
 
 @admin.register(Doctor)
 class DoctorAdmin(admin.ModelAdmin):
-    list_display = ('username', 'email', 'doctor_type', 'is_active')
+    list_display = ('username', 'email', 'role', 'is_active')
     search_fields = ('username', 'email')
 
 

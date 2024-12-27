@@ -41,6 +41,9 @@ class TokenObtainPairFormView(APIView):
         if user is not None:
             refresh = RefreshToken.for_user(user)
             return Response({
+                'name' : user.get_full_name(),
+                'username': user.username,
+                'user_type' : user.__class__.__name__.lower(),
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
             })
