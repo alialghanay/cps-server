@@ -2,5 +2,8 @@ from .abstract_permission import AbstractPermission
 
 class IsPatient(AbstractPermission):
     def has_permission(self, request, view):
-        # Example: Check for patient-related condition
-        return request.user.is_patient() and view.action == 'view_report'  # Example of a method you might have
+        if request.user.is_patient():
+            return True
+        if request.user.is_admin():
+            return True  # Admins can override patient actions
+        return False

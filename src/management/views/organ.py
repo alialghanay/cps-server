@@ -1,11 +1,48 @@
 from rest_framework import viewsets
 from management.models import Organ, SubOrgan
 from management.serializers import OrganSerializer, SubOrganSerializer
+from rest_framework.response import Response
+from rest_framework import status
+from django.db.models import Q 
 
 class OrganViewSet(viewsets.ModelViewSet):
     queryset = Organ.objects.all()
     serializer_class = OrganSerializer
+    
+    def get_queryset(self):
+        """
+        Optionally restricts the returned organ to a given search term in the query parameters.
+        """
+        queryset = Organ.objects.all()
+        search_name = self.request.query_params.get('name', None)  # Search term from URL query parameters
+        
+        if search_name:
+            queryset = queryset.filter(Q(name__icontains=search_name))  # Perform a case-insensitive search
+        
+        return queryset
+
+    def create(self, request, *args, **kwargs):
+        # Handle bulk creation of nationalities
+        if isinstance(request.data, list):
+            serializer = self.get_serializer(data=request.data, many=True)
+        else:
+            serializer = self.get_serializer(data=request.data)
+
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 class SubOrganViewSet(viewsets.ModelViewSet):
     queryset = SubOrgan.objects.all()
     serializer_class = SubOrganSerializer
+
+    def create(self, request, *args, **kwargs):
+        # Handle bulk creation of nationalities
+        if isinstance(request.data, list):
+            serializer = self.get_serializer(data=request.data, many=True)
+        else:
+            serializer = self.get_serializer(data=request.data)
+
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)

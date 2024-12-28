@@ -4,9 +4,10 @@ from user.models import Reception
 class ReceptionSerializer(serializers.ModelSerializer):
     ''' Serializer for Reception model '''
     name = serializers.SerializerMethodField()
+
     class Meta:
         model = Reception
-        fields = fields = [
+        fields = [
             "id",
             "last_login",
             "is_superuser",
@@ -15,8 +16,28 @@ class ReceptionSerializer(serializers.ModelSerializer):
             "email",
             "is_active",
             "date_joined",
+            "password",  # Include password for write operations
         ]
-    
+        extra_kwargs = {
+            'password': {'write_only': True},  # Password is write-only
+        }
+
     def get_name(self, obj):
         """Concatenate first_name and last_name to create full_name."""
         return f'{obj.first_name} {obj.last_name}'
+
+    def create(self, validated_data):
+        password = validated_data.pop('password', None)  # Extract the password
+        user = super().create(validated_data)  # Create the user without a password
+        if password:
+            user.set_password(password)  # Hash the password
+            user.save()  # Save the user with the hashed password
+        return user
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop('password', None)  # Extract the password
+        user = super().update(instance, validated_data)  # Update the user
+        if password:
+            user.set_password(password)  # Hash the password
+            user.save()  # Save the user with the hashed password
+        return user

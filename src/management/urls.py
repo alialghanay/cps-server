@@ -15,7 +15,7 @@ from rest_framework.routers import DefaultRouter
 router = DefaultRouter()
 router.register(r'medical-facility', MedicalFacilityViewSet, basename='medical-facility')
 router.register(r'department', DepartmentViewSet, basename='department')
-router.register(r'national', NationalViewSet, basename='national')
+router.register(r'nationality', NationalViewSet, basename='nationality')
 router.register(r'city', CityViewSet, basename='city')
 router.register(r'tumor', TumorViewSet, basename='tumor')
 router.register(r'sub-organ', SubOrganViewSet, basename='sub-organ')

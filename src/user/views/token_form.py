@@ -38,6 +38,7 @@ class TokenObtainPairFormView(APIView):
             return Response({'detail': 'Username and password are required.'}, status=status.HTTP_400_BAD_REQUEST)
 
         user = authenticate(username=username, password=password)
+        print(username, password, user)
         if user is not None:
             refresh = RefreshToken.for_user(user)
             return Response({

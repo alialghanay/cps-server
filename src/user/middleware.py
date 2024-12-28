@@ -1,55 +1,80 @@
 from django.http import JsonResponse
-from django.utils.deprecation import MiddlewareMixin
-from .models import Admin, Doctor, Reception, Patient
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework.exceptions import AuthenticationFailed
+import logging
 
-class RoleBasedAccessMiddleware(MiddlewareMixin):
+logger = logging.getLogger(__name__)
+
+class RoleBasedAccessMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
+        self.jwt_authenticator = JWTAuthentication()
 
     def __call__(self, request):
-        print (request.path)
-        public_paths = [
-            '/auth/token/',
-            '/auth/token/refresh/',
-            '/auth/reset-password/',
-            '/auth/otp/send/',
-            '/auth/otp/verify/',
-        ]
+        logger.info(f"Request Headers: {request.headers}")
         
-        if any(request.path.startswith(path) for path in public_paths):
+        # Skip authentication for specific paths
+        if request.path.startswith('/admin') or request.path.startswith('/auth'):
             return self.get_response(request)
 
-        # If user is authenticated, determine their role based on the user model
-        if request.user.is_authenticated:
-            user = request.user
+        try:
+            # Authenticate the user
+            auth_result = self.jwt_authenticator.authenticate(request)
+            if auth_result is not None:
+                user, token = auth_result
+                request.user = user
+                # Identify user role dynamically
+                request.user_role = self.get_user_role(user)
+            else:
+                return JsonResponse({'detail': 'Authentication required'}, status=401)
+        except AuthenticationFailed as e:
+            logger.warning(f"Authentication Failed: {e}")
+            return JsonResponse({'detail': 'Authentication failed'}, status=401)
 
-            if isinstance(user, Admin):
-                # Admins have unrestricted access
+        # Role-based access control
+        return self.handle_role_based_access(request, getattr(request, 'user_role', None))
+
+    def get_user_role(self, user):
+        """
+        Identify the role of the authenticated user.
+        """
+        if user.is_admin():
+            return 'Admin'
+        elif user.is_doctor():
+            return 'Doctor'
+        elif user.is_reception():
+            return 'Reception'
+        elif user.is_patient():
+            return 'Patient'
+        else:
+            logger.warning(f"Unknown role for user: {user}")
+            return None
+
+    def handle_role_based_access(self, request, role_instance):
+        """
+        Enforce role-based access control based on user roles.
+        """
+        if role_instance == 'Admin':
+            # Admins have unrestricted access
+            return self.get_response(request)
+
+        if role_instance == 'Doctor':
+            # Doctors can access `/restricted-to-doctor/` routes
+            if request.path.startswith('/restricted-to-doctor/'):
                 return self.get_response(request)
+            return JsonResponse({'detail': 'Permission denied'}, status=403)
 
-            if isinstance(user, Doctor):
-                # Doctors can access `/restricted-to-doctor/` routes
-                if request.path.startswith('/restricted-to-doctor/'):
-                    return self.get_response(request)
-                else:
-                    return JsonResponse({'detail': 'Permission denied'}, status=403)
+        if role_instance == 'Reception':
+            # Receptions can access `/restricted-to-reception/` routes
+            if request.path.startswith('/restricted-to-reception/'):
+                return self.get_response(request)
+            return JsonResponse({'detail': 'Permission denied'}, status=403)
 
-            if isinstance(user, Reception):
-                # Reception can access `/restricted-to-reception/` routes
-                if request.path.startswith('/restricted-to-reception/'):
-                    return self.get_response(request)
-                else:
-                    return JsonResponse({'detail': 'Permission denied'}, status=403)
+        if role_instance == 'Patient':
+            # Patients can access `/restricted-to-patient/` routes
+            if request.path.startswith('/restricted-to-patient/'):
+                return self.get_response(request)
+            return JsonResponse({'detail': 'Permission denied'}, status=403)
 
-            if isinstance(user, Patient):
-                # Patients can access `/restricted-to-patient/` routes
-                if request.path.startswith('/restricted-to-patient/'):
-                    return self.get_response(request)
-                else:
-                    return JsonResponse({'detail': 'Permission denied'}, status=403)
-
-            # If the user does not match any of the roles
-            return JsonResponse({'detail': 'Invalid user type'}, status=403)
-
-        # If user is not authenticated
-        return JsonResponse({'detail': 'Authentication required'}, status=401)
+        # Invalid user role
+        return JsonResponse({'detail': 'Invalid user type'}, status=403)

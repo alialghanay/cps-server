@@ -153,6 +153,24 @@ REST_FRAMEWORK = {
 }
 
 
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(days=7),  # Make the access token last 7 days
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=30),  # Make the refresh token last 30 days
+    'ROTATE_REFRESH_TOKENS': False,  # Option to rotate refresh tokens on usage
+    'BLACKLIST_AFTER_ROTATION': False,  # Option to blacklist old refresh tokens
+    'ALGORITHM': 'HS256',  # Algorithm used for encoding the token
+    'SIGNING_KEY': SECRET_KEY,  # Secret key for signing the token
+    'VERIFYING_KEY': None,
+    'AUTH_HEADER_TYPES': ('Bearer',),  # Header prefix for tokens
+    'USER_ID_FIELD': 'id',  # Field to use as user identifier
+    'USER_ID_CLAIM': 'user_id',
+    'AUTH_TOKEN_CLASSES': ('rest_framework_simplejwt.tokens.AccessToken',),
+    'TOKEN_TYPE_CLAIM': 'token_type',
+}
+
+AUTH_USER_MODEL = 'user.User'
+
 # REST_FRAMEWORK = {
 #     'EXCEPTION_HANDLER': 'rest_framework_json_api.exceptions.exception_handler',
 #     'DEFAULT_PARSER_CLASSES': (
@@ -181,13 +199,3 @@ REST_FRAMEWORK = {
 #         'rest_framework_simplejwt.authentication.JWTAuthentication',  # Use JWT Authentication
 #     ),
 # }
-
-SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
-    'SLIDING_TOKEN_REFRESH_LIFETIME': timedelta(days=1),
-    'SLIDING_TOKEN_LIFETIME': timedelta(days=30),
-    'SLIDING_TOKEN_REFRESH_LIFETIME_LATE_USER': timedelta(days=1),
-    'SLIDING_TOKEN_LIFETIME_LATE_USER': timedelta(days=30),
-}
-
-AUTH_USER_MODEL = 'user.Admin'
