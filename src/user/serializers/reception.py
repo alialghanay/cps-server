@@ -16,10 +16,14 @@ class ReceptionSerializer(serializers.ModelSerializer):
             "email",
             "is_active",
             "date_joined",
+            "first_name",
+            "last_name",
             "password",  # Include password for write operations
         ]
         extra_kwargs = {
-            'password': {'write_only': True},  # Password is write-only
+            'password': {'write_only': True, 'required': False},
+            'first_name': {'write_only': True},
+            'last_name': {'write_only': True},
         }
 
     def get_name(self, obj):
@@ -35,9 +39,9 @@ class ReceptionSerializer(serializers.ModelSerializer):
         return user
 
     def update(self, instance, validated_data):
-        password = validated_data.pop('password', None)  # Extract the password
-        user = super().update(instance, validated_data)  # Update the user
-        if password:
-            user.set_password(password)  # Hash the password
-            user.save()  # Save the user with the hashed password
-        return user
+        """Exclude the password field from updates."""
+        # Remove 'password' from the validated data
+        validated_data.pop('password', None)
+
+        # Use the parent class's update method to handle other fields
+        return super().update(instance, validated_data)

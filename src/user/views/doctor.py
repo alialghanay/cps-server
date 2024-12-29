@@ -8,3 +8,7 @@ class DoctorViewSet(viewsets.ModelViewSet):
     queryset = Doctor.objects.all()
     serializer_class = DoctorSerializer
     permission_classes = [IsDoctor]
+
+    def perform_create(self, serializer):
+        # Directly save the serializer; password will be hashed in the serializer
+        serializer.save()

@@ -8,3 +8,7 @@ class AdminViewSet(viewsets.ModelViewSet):
     queryset = Admin.objects.all()  # Admins are directly retrieved here
     serializer_class = AdminSerializer
     permission_classes = [IsAdmin]
+
+    def perform_create(self, serializer):
+        # Directly save the serializer; password will be hashed in the serializer
+        serializer.save()

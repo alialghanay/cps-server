@@ -33,3 +33,7 @@ class UserAdmin(admin.ModelAdmin):
     list_display = ('username', 'email', 'is_active')
     search_fields = ('username', 'email')
     inlines = [GroupInline]  # Add GroupInline here to show groups in the User form
+
+@admin.register(OTP)
+class OTPAdmin(admin.ModelAdmin):
+    pass
