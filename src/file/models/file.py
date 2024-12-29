@@ -7,6 +7,9 @@ from .smaple import Sample
 from user.models import Patient
 
 class File(models.Model):
+    """Model for File."""
+
+    # Generic Foreign Key for the user who created the file
     content_type = models.ForeignKey(
         ContentType, 
         blank=True,
@@ -19,6 +22,7 @@ class File(models.Model):
     object_id = models.PositiveIntegerField()
     created_by = GenericForeignKey('content_type', 'object_id')
 
+    # patient that the file belongs
     patient = models.ForeignKey(
         Patient,
         blank=True,
@@ -26,9 +30,13 @@ class File(models.Model):
         on_delete=models.SET_NULL,
         related_name='patient_files'
     )
+
     clinic_data = models.ForeignKey(ClinicData, blank=True, null=True, on_delete=models.SET_NULL)
+    
     diagnosis = models.ForeignKey(Diagnosis, blank=True, null=True, on_delete=models.SET_NULL)
+    
     sample = models.ManyToManyField(Sample)
+    
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

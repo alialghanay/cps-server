@@ -14,8 +14,8 @@ class Diagnosis(models.Model):
     isApproved = models.BooleanField(default=False)
     diagnosis = models.TextField()
     
-    # Generic Foreign Key Fields
-    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    # Generic Foreign Key Fields for data entry
+    content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.SET_NULL)
     
     object_id = models.PositiveIntegerField()
     
