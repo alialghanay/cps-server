@@ -38,6 +38,10 @@ class TokenObtainPairFormView(APIView):
             return Response({'detail': 'Username and password are required.'}, status=status.HTTP_400_BAD_REQUEST)
 
         user = authenticate(username=username, password=password)
+
+        if user is None:
+            return Response({'detail': 'Invalid credentials.'}, status=status.HTTP_401_UNAUTHORIZED)
+        
          # Determine user type
         if user.is_admin():
             user_type = 'admin'

@@ -19,6 +19,7 @@ class SampleType(models.TextChoices):
     
     REVISION = 'revision', 'Revision'
 
+
 class Sample(models.Model):
     """Model for Sample."""
     sample_date = models.DateField()
@@ -53,12 +54,12 @@ class Sample(models.Model):
         return f"Sample {self.sample_type} on {self.sample_date}"
     
     def clean(self):
-        """Custom validation to ensure valid related_object."""
-        if not self.related_object:
+        """Custom validation to ensure valid sample_source."""
+        if not self.sample_source:
             raise ValidationError("The related object is required.")
-        if self.sample_type == SampleType.CYTOLOGY and not isinstance(self.related_object, Cytology):
+        if self.sample_type == SampleType.CYTOLOGY and not isinstance(self.sample_source, Cytology):
             raise ValidationError("Cytology samples must be related to a Cytology object.")
-        if self.sample_type != SampleType.CYTOLOGY and not isinstance(self.related_object, SubOrgan):
+        if self.sample_type != SampleType.CYTOLOGY and not isinstance(self.sample_source, SubOrgan):
             raise ValidationError(f"{self.sample_type} samples must be related to a SubOrgan object.")
         
     def save(self, *args, **kwargs):

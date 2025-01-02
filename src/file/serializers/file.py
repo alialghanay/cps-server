@@ -1,37 +1,66 @@
 from rest_framework import serializers
-from models import File, ClinicData, Diagnosis, Sample, User
-from .clinic_data import ClinicDataSerializer
-from .diagnosis import DiagnosisSerializer
-from .sample import SampleSerializer
+from file.models import File, ClinicData, Diagnosis, Sample
+from django.contrib.contenttypes.models import ContentType
+from user.models import Admin, Doctor, Reception, Patient
 
 class FileSerializer(serializers.ModelSerializer):
-    user = serializers.StringRelatedField(read_only=True) 
-    patient = serializers.StringRelatedField(read_only=True)
-    clinic_data = ClinicDataSerializer()
-    diagnosis = DiagnosisSerializer()
-    sample = SampleSerializer(many=True)
+    
+    created_by = serializers.SerializerMethodField()  # Use a custom method to dynamically populate 'user'
+    
+    patient = serializers.PrimaryKeyRelatedField(queryset=Patient.objects.all(), required=False)  # Use ID
+    
+    # Use ID for foreign keys
+    clinic_data = serializers.PrimaryKeyRelatedField(queryset=ClinicData.objects.all(), required=False)
+    
+    diagnosis = serializers.PrimaryKeyRelatedField(queryset=Diagnosis.objects.all(), required=False)
+    
+    sample = serializers.PrimaryKeyRelatedField(queryset=Sample.objects.all(), many=True, required=False)
 
-    class Meta:
-        model = File
-        fields = '__all__'
+
+    def get_created_by(self, obj):
+        """Retrieve the user associated with the file (similar to data_entry logic)."""
+        # Return relevant user information (id, username, etc.)
+        if obj.created_by:
+            return {
+                "id": obj.created_by.id,
+                "username": obj.created_by.username,
+                "email": obj.created_by.email,
+                "role": (
+                    "Admin" if isinstance(obj.created_by, Admin) else
+                    "Doctor" if isinstance(obj.created_by, Doctor) else
+                    "Reception" if isinstance(obj.created_by, Reception) else
+                    "Unknown"
+                ),
+            }
+        return None
 
     def create(self, validated_data):
-        clinic_data_data = validated_data.pop('clinic_data')
-        diagnosis_data = validated_data.pop('diagnosis')
-        sample_data = validated_data.pop('sample')
-
-        # Create related objects
-        clinic_data = ClinicData.objects.create(**clinic_data_data)
-        diagnosis = Diagnosis.objects.create(**diagnosis_data)
-
-        file = File.objects.create(
-            clinic_data=clinic_data,
-            diagnosis=diagnosis,
-            **validated_data
-        )
-
-        # Handle many-to-many field
-        for sample in sample_data:
-            file.sample.add(Sample.objects.create(**sample))
+        sample_data = validated_data.pop('sample', [])
         
+        # Get the current authenticated user
+        request = self.context.get('request')
+        user = request.user
+
+        # Determine the `content_type` and `object_id` based on the user type
+        if user.is_admin():
+            validated_data['content_type'] = ContentType.objects.get_for_model(Admin)
+        elif user.is_doctor():
+            validated_data['content_type'] = ContentType.objects.get_for_model(Doctor)
+        elif user.is_reception():
+            validated_data['content_type'] = ContentType.objects.get_for_model(Reception)
+        else:
+            raise serializers.ValidationError({"detail": "Invalid user type for data entry."})
+
+        validated_data['object_id'] = user.id  # Use the authenticated user's ID
+
+        # Create the File object
+        file = File.objects.create(**validated_data)
+
+        # Add many-to-many samples
+        file.sample.set(sample_data)
+
         return file
+    
+    class Meta:
+        model = File
+        exclude = ["content_type", "object_id"]

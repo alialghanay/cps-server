@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from models import  ClinicData
+from file.models import  ClinicData
 
 class ClinicDataSerializer(serializers.ModelSerializer):
     class Meta:

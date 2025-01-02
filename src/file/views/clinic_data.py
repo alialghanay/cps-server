@@ -1,6 +1,6 @@
 from rest_framework import viewsets
-from models import ClinicData
-from serializers import  ClinicDataSerializer
+from file.models import ClinicData
+from file.serializers import  ClinicDataSerializer
 
 class ClinicDataViewSet(viewsets.ModelViewSet):
     queryset = ClinicData.objects.all()

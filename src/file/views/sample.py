@@ -1,6 +1,6 @@
 from rest_framework import viewsets
-from models import Sample
-from serializers import SampleSerializer
+from file.models import Sample
+from file.serializers import SampleSerializer
 
 class SampleViewSet(viewsets.ModelViewSet):
     queryset = Sample.objects.all()

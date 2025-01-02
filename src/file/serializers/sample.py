@@ -1,7 +1,57 @@
 from rest_framework import serializers
-from models import Sample
+from file.models import Sample
+from management.models import SubOrgan, Cytology
+from django.contrib.contenttypes.models import ContentType
 
 class SampleSerializer(serializers.ModelSerializer):
+    """Serializer for Sample model"""
+
+    sample_source = serializers.PrimaryKeyRelatedField(queryset=SubOrgan.objects.none(), required=True)
+
+    def __init__(self, *args, **kwargs):
+        """Initialize the serializer and dynamically set the queryset for sample_source."""
+        super().__init__(*args, **kwargs)
+        # Default queryset for `sample_source` is all SubOrgan objects
+        self.fields["sample_source"].queryset = SubOrgan.objects.all()
+
+    def validate_sample_source(self, value):
+        """Validate sample_source based on sample_type."""
+        sample_type = self.initial_data.get("sample_type")
+
+        if sample_type == "cytology":
+            # If the sample type is `cytology`, validate against Cytology
+            if not Cytology.objects.filter(id=value.id).exists():
+                raise serializers.ValidationError("Cytology samples must be related to a Cytology object.")
+        else:
+            # For all other sample types (default: suborgan), validate against SubOrgan
+            if not SubOrgan.objects.filter(id=value.id).exists():
+                raise serializers.ValidationError("SubOrgan samples must be related to a SubOrgan object.")
+        return value
+
+    def save_generic_fk_fields(self, validated_data):
+        """Set content_type and object_id for the GenericForeignKey."""
+        sample_source = validated_data.pop("sample_source", None)  # Gracefully handle missing sample_source
+        if sample_source is None:
+            return  # If sample_source is not present, don't modify it
+        sample_type = validated_data.get("sample_type")
+
+        if sample_type == "cytology":
+            validated_data["content_type"] = ContentType.objects.get_for_model(Cytology)
+            validated_data["object_id"] = sample_source.id
+        else:
+            validated_data["content_type"] = ContentType.objects.get_for_model(SubOrgan)
+            validated_data["object_id"] = sample_source.id
+
+    def create(self, validated_data):
+        """Handle creation by setting GenericForeignKey fields."""
+        self.save_generic_fk_fields(validated_data)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        """Handle updates by setting GenericForeignKey fields."""
+        self.save_generic_fk_fields(validated_data)
+        return super().update(instance, validated_data)
+
     class Meta:
         model = Sample
-        fields = '__all__'
+        exclude = ["content_type", "object_id"]  # Exclude GenericForeignKey fields from direct validation
