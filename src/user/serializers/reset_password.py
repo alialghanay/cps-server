@@ -9,33 +9,70 @@ import uuid
 class ResetPasswordSerializer(serializers.Serializer):
     """Serializer for resetting password using OTP and token in a step-by-step process."""
 
-    email = serializers.EmailField()
-    username = serializers.CharField()
-    user_type = serializers.ChoiceField(choices=['admin', 'doctor', 'patient', 'reception'])
+    email = serializers.EmailField(required=False)
+    username = serializers.CharField(required=False)
+    user_type = serializers.ChoiceField(choices=['admin', 'doctor', 'patient', 'reception'], required=False)
     otp_code = serializers.CharField(required=False)
     new_password = serializers.CharField(write_only=True, required=False)
     repeat_password = serializers.CharField(write_only=True, required=False)
     token = serializers.UUIDField(required=False)
 
     def validate(self, data):
-        user_model = {
-            'admin': Admin,
-            'doctor': Doctor,
-            'patient': Patient,
-            'reception': Reception,
-        }.get(data['user_type'])
+        step = self.context.get("step")
+        if step == '1':  # Step 1: Request OTP
+            required_fields = ['email', 'username', 'user_type']
+            for field in required_fields:
+                if not data.get(field):
+                    raise serializers.ValidationError({field: f"{field} is required for step {step}."})
 
-        try:
-            user = user_model.objects.get(email=data['email'], username=data['username'])
-        except user_model.DoesNotExist:
-            raise serializers.ValidationError({"error": "User not found."})
+            user_model = {
+                'admin': Admin,
+                'doctor': Doctor,
+                'patient': Patient,
+                'reception': Reception,
+            }.get(data['user_type'])
 
-        data['user'] = user  # Attach the user instance for later use
+            try:
+                user = user_model.objects.get(email=data['email'], username=data['username'])
+            except user_model.DoesNotExist:
+                raise serializers.ValidationError({"error": "User not found."})
+
+            data['user'] = user  # Attach the user instance for later use
+
+        elif step == '2':  # Step 2: Verify OTP
+            required_fields = ['email', 'username', 'user_type', 'otp_code']
+            for field in required_fields:
+                if not data.get(field):
+                    raise serializers.ValidationError({field: f"{field} is required for step {step}."})
+
+            user_model = {
+                'admin': Admin,
+                'doctor': Doctor,
+                'patient': Patient,
+                'reception': Reception,
+            }.get(data['user_type'])
+
+            try:
+                user = user_model.objects.get(email=data['email'], username=data['username'])
+            except user_model.DoesNotExist:
+                raise serializers.ValidationError({"error": "User not found."})
+
+            data['user'] = user  # Attach the user instance for later use
+
+        elif step == '3':  # Step 3: Reset Password
+            required_fields = ['token', 'new_password', 'repeat_password']
+            for field in required_fields:
+                if not data.get(field):
+                    raise serializers.ValidationError({field: f"{field} is required for step {step}."})
+
         return data
 
     def request_otp(self):
         """Generate and send OTP."""
-        user = self.validated_data['user']
+        user = self.validated_data.get('user')  # Ensure user is available
+        if not user:
+            raise serializers.ValidationError({"error": "User information is missing."})
+
         otp_code = OTP.generate_otp()
         token = uuid.uuid4()
 
@@ -47,7 +84,7 @@ class ResetPasswordSerializer(serializers.Serializer):
             token=token
         )
 
-        # Send OTP to user's email, but without the token in the message
+        # Send OTP to user's email
         send_mail(
             'Your OTP Code',
             f'Your OTP code is {otp_code}.',
@@ -59,8 +96,8 @@ class ResetPasswordSerializer(serializers.Serializer):
 
     def verify_otp(self):
         """Verify OTP and return the token if valid."""
-        user = self.validated_data['user']
-        otp_code = self.validated_data['otp_code']
+        user = self.validated_data.get('user')  # Ensure user is available
+        otp_code = self.validated_data.get('otp_code')
         otp = OTP.objects.filter(
             content_type=ContentType.objects.get_for_model(user),
             object_id=user.id,
@@ -77,22 +114,20 @@ class ResetPasswordSerializer(serializers.Serializer):
 
     def reset_password(self):
         """Reset password."""
-        user = self.validated_data['user']
-        new_password = self.validated_data['new_password']
-        repeat_password = self.validated_data['repeat_password']
-        token = self.validated_data['token']
+        new_password = self.validated_data.get('new_password')
+        repeat_password = self.validated_data.get('repeat_password')
+        token = self.validated_data.get('token')
 
         if new_password != repeat_password:
             raise serializers.ValidationError({"error": "Passwords do not match."})
 
         otp = OTP.objects.filter(
-            content_type=ContentType.objects.get_for_model(user),
-            object_id=user.id,
             token=token,
             is_used=True
         ).first()
 
         if otp and otp.is_token_valid():
+            user = otp.user  # Get the user from the OTP entry
             user.password = make_password(new_password)
             user.save()
             return {"detail": "Password reset successfully."}

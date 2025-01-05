@@ -16,8 +16,11 @@ class ResetPasswordView(APIView):
     permission_classes = (AllowAny,)
 
     def post(self, request, *args, **kwargs):
-        step = request.data.get("step")
-        serializer = ResetPasswordSerializer(data=request.data)
+        step = request.data.get("step")  # Extract the step from the request
+        if not step:
+            return Response({"error": "Step is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = ResetPasswordSerializer(data=request.data, context={"step": step})
 
         if step == '1':
             # Step 1: Request OTP
