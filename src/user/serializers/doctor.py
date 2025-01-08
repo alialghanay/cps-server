@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from user.models import Doctor
+from core.adapter import camel_to_snake, snake_to_camel
 
 class DoctorSerializer(serializers.ModelSerializer):
     ''' Serializer for Doctor model '''
@@ -54,3 +55,12 @@ class DoctorSerializer(serializers.ModelSerializer):
             if 'password' not in data:
                 raise serializers.ValidationError({"password": "This field is required."})
         return data
+    # Convert field names from snake_case to camelCase when sending data to the frontend
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        return {snake_to_camel(k): v for k, v in data.items()}
+
+    # Convert field names from camelCase to snake_case when accepting data from the frontend
+    def to_internal_value(self, data):
+        data = {camel_to_snake(k): v for k, v in data.items()}
+        return super().to_internal_value(data)

@@ -12,6 +12,7 @@ from user.views import (
     VerifyOTPView,
     ToggleUserStatusView,
     ResetPasswordView,
+    StaffListView,
 )
 
 # Register ViewSets with the router
@@ -31,6 +32,7 @@ urlpatterns = [
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('reset-password/', ResetPasswordView.as_view(), name='reset_password'),
 
+
     # Token management routes
     path('token/', TokenObtainPairFormView.as_view(), name='token_obtain_pair'),
     path('token/refresh/', TokenRefreshFormView.as_view(), name='token_refresh'),
@@ -41,4 +43,6 @@ urlpatterns = [
 
     # User status toggle route
     path('user/<int:user_id>/toggle-status/', ToggleUserStatusView.as_view(), name='toggle_user_status'),
+
+    path('api/staff/', StaffListView.as_view(), name='staff-list'),
 ]

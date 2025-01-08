@@ -5,6 +5,7 @@ from django.core.mail import send_mail
 from user.models import OTP, Admin, Doctor, Patient, Reception
 from django.contrib.contenttypes.models import ContentType
 import uuid
+from core.adapter import camel_to_snake, snake_to_camel
 
 class ResetPasswordSerializer(serializers.Serializer):
     """Serializer for resetting password using OTP and token in a step-by-step process."""
@@ -133,3 +134,12 @@ class ResetPasswordSerializer(serializers.Serializer):
             return {"detail": "Password reset successfully."}
 
         raise serializers.ValidationError({"error": "Invalid or expired OTP/token."})
+    # Convert field names from snake_case to camelCase when sending data to the frontend
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        return {snake_to_camel(k): v for k, v in data.items()}
+
+    # Convert field names from camelCase to snake_case when accepting data from the frontend
+    def to_internal_value(self, data):
+        data = {camel_to_snake(k): v for k, v in data.items()}
+        return super().to_internal_value(data)

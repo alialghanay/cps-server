@@ -10,16 +10,3 @@ class Admin(User):
 
     def has_permission(self, action):
         return True 
-    # groups = models.ManyToManyField(
-    #     'auth.Group',
-    #     related_name='admin_users',
-    #     blank=True,
-    #     help_text='The groups this user belongs to.'
-    # )
-    # # Override user_permissions to avoid clash
-    # user_permissions = models.ManyToManyField(
-    #     'auth.Permission',
-    #     related_name='admin_permissions',
-    #     blank=True,
-    #     help_text='Specific permissions for this user.'
-    # )

@@ -2,6 +2,7 @@ import random
 import string
 from rest_framework import serializers
 from user.models import Patient
+from core.adapter import camel_to_snake, snake_to_camel
 
 class PatientSerializer(serializers.ModelSerializer):
     """Serializer for Patient model."""
@@ -130,3 +131,12 @@ class PatientSerializer(serializers.ModelSerializer):
         """Generate a random alphanumeric password."""
         chars = string.ascii_letters + string.digits + string.punctuation
         return ''.join(random.choices(chars, k=length))
+    # Convert field names from snake_case to camelCase when sending data to the frontend
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        return {snake_to_camel(k): v for k, v in data.items()}
+
+    # Convert field names from camelCase to snake_case when accepting data from the frontend
+    def to_internal_value(self, data):
+        data = {camel_to_snake(k): v for k, v in data.items()}
+        return super().to_internal_value(data)

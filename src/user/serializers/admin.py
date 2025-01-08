@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from user.models import Admin
+from core.adapter import camel_to_snake, snake_to_camel
 
 class AdminSerializer(serializers.ModelSerializer):
     """Serializer for Admin model."""
@@ -8,7 +9,7 @@ class AdminSerializer(serializers.ModelSerializer):
     class Meta:
         model = Admin
         fields = [
-           "id",
+            "id",
             "last_login",
             "is_superuser",
             "username",
@@ -16,19 +17,32 @@ class AdminSerializer(serializers.ModelSerializer):
             "email",
             "is_active",
             "date_joined",
-            "password",  # Include password for write operations
+            "first_name",
+            "last_name",
+            "password",
         ]
         extra_kwargs = {
-            'password': {'write_only': True},  # Password is write-only
+            "password": {"write_only": True},  # Set password as write-only
+            "first_name": {"write_only": True},
+            "last_name": {"write_only": True},
         }
 
+    def __init__(self, *args, **kwargs):
+        """Dynamically set the `required` property of the password field."""
+        super().__init__(*args, **kwargs)
+        if self.context.get("request") and self.context["request"].method in ["PUT", "PATCH"]:
+            # Make password optional for updates
+            self.fields["password"].required = False
+        else:
+            # Ensure password is required for creation
+            self.fields["password"].required = True
 
     def get_name(self, obj):
         """Concatenate first_name and last_name to create full_name."""
         return f"{obj.first_name} {obj.last_name}".strip()
-    
+
     def create(self, validated_data):
-        password = validated_data.pop('password', None)  # Extract the password
+        password = validated_data.pop("password", None)  # Extract the password
         user = super().create(validated_data)  # Create the user without a password
         if password:
             user.set_password(password)  # Hash the password
@@ -37,8 +51,15 @@ class AdminSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         """Exclude the password field from updates."""
-        # Remove 'password' from the validated data
-        validated_data.pop('password', None)
-
-        # Use the parent class's update method to handle other fields
+        validated_data.pop("password", None)  # Ignore password during update
         return super().update(instance, validated_data)
+
+    def to_representation(self, instance):
+        """Convert field names from snake_case to camelCase for the frontend."""
+        data = super().to_representation(instance)
+        return {snake_to_camel(k): v for k, v in data.items()}
+
+    def to_internal_value(self, data):
+        """Convert field names from camelCase to snake_case for the backend."""
+        data = {camel_to_snake(k): v for k, v in data.items()}
+        return super().to_internal_value(data)

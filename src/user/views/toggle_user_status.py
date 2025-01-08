@@ -2,6 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from user.models import Patient, Admin, Doctor, Reception
+from core.adapter import camel_to_snake
 
 class ToggleUserStatusView(APIView):
     """
@@ -11,8 +12,12 @@ class ToggleUserStatusView(APIView):
     def post(self, request, *args, **kwargs):
         # Extract user_id from the URL
         user_id = kwargs.get("user_id")
-        # Get "is_active" boolean from the request data
-        is_active = request.data.get("is_active")
+
+        # Convert camelCase keys to snake_case
+        request_data = {camel_to_snake(k): v for k, v in request.data.items()}
+
+        # Get "is_active" boolean from the transformed request data
+        is_active = request_data.get("is_active")
 
         if is_active is None:
             return Response(

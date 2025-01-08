@@ -2,7 +2,7 @@ from rest_framework.response import Response
 from rest_framework import status, viewsets
 from management.models import National
 from management.serializers import NationalSerializer
-
+from core.adapter import camel_to_snake, snake_to_camel
 class NationalViewSet(viewsets.ModelViewSet):
     queryset = National.objects.all()
     serializer_class = NationalSerializer
@@ -17,3 +17,12 @@ class NationalViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         self.perform_create(serializer)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+     # Convert field names from snake_case to camelCase when sending data to the frontend
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        return {snake_to_camel(k): v for k, v in data.items()}
+
+    # Convert field names from camelCase to snake_case when accepting data from the frontend
+    def to_internal_value(self, data):
+        data = {camel_to_snake(k): v for k, v in data.items()}
+        return super().to_internal_value(data)

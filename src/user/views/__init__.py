@@ -3,6 +3,7 @@ from .admin import AdminViewSet
 from .reception import ReceptionViewSet
 from .doctor import DoctorViewSet
 from .patient import PatientViewSet
+from .staff import StaffListView
 
 # Views for OTP operations
 from .otp import SendOTPView, VerifyOTPView
@@ -21,6 +22,7 @@ __all__ = [
     'ReceptionViewSet', 
     'DoctorViewSet', 
     'PatientViewSet',
+    'StaffListView',
 
     # OTP views
     'SendOTPView', 

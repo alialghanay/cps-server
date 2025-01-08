@@ -14,7 +14,7 @@ class RoleBasedAccessMiddleware:
         logger.info(f"Request Headers: {request.headers}")
         
         # Skip authentication for specific paths
-        if request.path.startswith('/admin') or request.path.startswith('/auth'):
+        if request.path.startswith('/admin') or request.path in ['/auth/login/', '/auth/token/', '/auth/token/refresh/']:
             return self.get_response(request)
 
         try:

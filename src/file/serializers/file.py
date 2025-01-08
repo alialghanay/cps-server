@@ -2,6 +2,7 @@ from rest_framework import serializers
 from file.models import File, ClinicData, Diagnosis, Sample
 from django.contrib.contenttypes.models import ContentType
 from user.models import Admin, Doctor, Reception, Patient
+from core.adapter import camel_to_snake, snake_to_camel
 
 class FileSerializer(serializers.ModelSerializer):
     
@@ -60,6 +61,15 @@ class FileSerializer(serializers.ModelSerializer):
         file.sample.set(sample_data)
 
         return file
+     # Convert field names from snake_case to camelCase when sending data to the frontend
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        return {snake_to_camel(k): v for k, v in data.items()}
+
+    # Convert field names from camelCase to snake_case when accepting data from the frontend
+    def to_internal_value(self, data):
+        data = {camel_to_snake(k): v for k, v in data.items()}
+        return super().to_internal_value(data)
     
     class Meta:
         model = File

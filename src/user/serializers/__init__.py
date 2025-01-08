@@ -4,6 +4,7 @@ from .doctor import DoctorSerializer
 from .reception import ReceptionSerializer
 from .patient import PatientSerializer
 from .reset_password import ResetPasswordSerializer
+from .staff import StaffSerializer
 
 __all__ = [
 
@@ -12,6 +13,7 @@ __all__ = [
     'DoctorSerializer',
     'ReceptionSerializer',
     'PatientSerializer',
+    'StaffSerializer',
 
     # OTP
     'OTPRequestSerializer',
