@@ -24,8 +24,6 @@ class Sample(models.Model):
     """Model for Sample."""
     sample_date = models.DateField()
 
-    sample_arrival_time = models.TimeField()
-
     sample_type = models.CharField(
         max_length=50,
         choices=SampleType.choices,

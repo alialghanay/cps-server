@@ -1,7 +1,7 @@
-from .cytology import CytologyViewSet
-from .department import DepartmentViewSet
-from .medical_facility import MedicalFacilityViewSet
-from .organ import OrganViewSet, SubOrganViewSet
+from .cytology import CytologyViewSet, CytologyNamesViewSet
+from .department import DepartmentViewSet, DepartmentNamesViewSet
+from .medical_facility import MedicalFacilityViewSet, MedicalFacilityNameViewSet
+from .organ import OrganViewSet, SubOrganViewSet, SubOrganNamesViewSet
 from .systems import SystemsViewSet
 from .tumor import TumorViewSet
 from .city import CityViewSet
@@ -11,7 +11,9 @@ __all__ = [
     
     # Facilities
     'MedicalFacilityViewSet',
+    'MedicalFacilityNameViewSet',
     'DepartmentViewSet',
+    'DepartmentNamesViewSet',
 
     # Countries
     'NationalViewSet',
@@ -21,6 +23,8 @@ __all__ = [
     'TumorViewSet',
     'OrganViewSet',
     'SubOrganViewSet',
+    'SubOrganNamesViewSet',
     'SystemsViewSet',
     'CytologyViewSet',
+    'CytologyNamesViewSet',
 ]

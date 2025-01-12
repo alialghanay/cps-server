@@ -13,7 +13,7 @@ class Patient(User):
 
     GENDER_CHOICES = [
         ('male', 'Male'),
-        ('famale', 'Famale'),
+        ('female', 'Female'),
     ]
 
     gerder = models.CharField(max_length=6, choices=GENDER_CHOICES, null=True, blank=True)  # Added
@@ -34,17 +34,3 @@ class Patient(User):
 
     def can_view_report(self):
         return True
-    # # Override groups to avoid clash
-    # groups = models.ManyToManyField(
-    #     'auth.Group',
-    #     related_name='patient_users',
-    #     blank=True,
-    #     help_text='The groups this user belongs to.'
-    # )
-    # # Override user_permissions to avoid clash
-    # user_permissions = models.ManyToManyField(
-    #     'auth.Permission',
-    #     related_name='patient_permissions',
-    #     blank=True,
-    #     help_text='Specific permissions for this user.'
-    # )

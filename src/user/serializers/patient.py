@@ -2,6 +2,7 @@ import random
 import string
 from rest_framework import serializers
 from user.models import Patient
+from management.models import City, National
 from core.adapter import camel_to_snake, snake_to_camel
 
 class PatientSerializer(serializers.ModelSerializer):
@@ -9,6 +10,10 @@ class PatientSerializer(serializers.ModelSerializer):
     name = serializers.SerializerMethodField()
     id_or_passport = serializers.SerializerMethodField()
     password = serializers.CharField(write_only=True, required=False)
+    generated_password = serializers.SerializerMethodField(read_only=True)
+    nationality = serializers.PrimaryKeyRelatedField(queryset=National.objects.all())
+    city = serializers.PrimaryKeyRelatedField(queryset=City.objects.all())
+    residence = serializers.PrimaryKeyRelatedField(queryset=City.objects.all())
 
     class Meta:
         model = Patient
@@ -37,6 +42,7 @@ class PatientSerializer(serializers.ModelSerializer):
             "is_active",
             "date_joined",
             "password",  # This is included only for POST requests
+            "generated_password",  # This is included only for POST responses
         ]
         
         extra_kwargs = {
@@ -57,7 +63,7 @@ class PatientSerializer(serializers.ModelSerializer):
         """
         Show national_id for Libyans, and passport_number for non-Libyans.
         """
-        if obj.nationality.name == "Libyan" and obj.national_id:
+        if obj.nationality.name == "ليبي" and obj.national_id:
             return {"type": "National ID", "value": obj.national_id}
         elif obj.passport_number:
             return {"type": "Passport Number", "value": obj.passport_number}
@@ -115,22 +121,59 @@ class PatientSerializer(serializers.ModelSerializer):
         self._generated_password = password
         return patient
 
-    def to_representation(self, instance):
+    def update(self, instance, validated_data):
         """
-        Override to include the generated password only during creation.
+        Update the Patient instance.
         """
-        rep = super().to_representation(instance)
-        if hasattr(self, "_generated_password"):
-            rep["password"] = self._generated_password
+        national_id = validated_data.get("national_id", instance.national_id)
+        passport_number = validated_data.get("passport_number", instance.passport_number)
+
+        # Determine id_or_passport value
+        if national_id:
+            username = national_id
+        elif passport_number:
+            username = passport_number
         else:
-            rep.pop("password", None)  # Remove password field for non-POST responses
-        return rep
+            raise serializers.ValidationError(
+                {"detail": "Either national_id or passport_number must be provided."}
+            )
+
+        # Check if the username is changing
+        if instance.username != username:
+            # Ensure the new username is unique
+            if Patient.objects.filter(username=username).exists():
+                raise serializers.ValidationError(
+                    {"username": "A patient with this username already exists."}
+                )
+
+        # Update the instance with the new data
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+
+        instance.username = username
+        instance.save()
+        return instance
+
+    def get_generated_password(self, obj):
+        # Return the generated password if it exists
+        return getattr(self, '_generated_password', None)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+
+        # Ensure 'password' is not included in the patient nested representation
+        if "patient" in data and "password" in data["patient"]:
+            data["patient"].pop("password")
+        
+        # Convert to camelCase
+        return {snake_to_camel(k): v for k, v in data.items()}
 
     @staticmethod
     def generate_password(length=12):
         """Generate a random alphanumeric password."""
         chars = string.ascii_letters + string.digits + string.punctuation
         return ''.join(random.choices(chars, k=length))
+
     # Convert field names from snake_case to camelCase when sending data to the frontend
     def to_representation(self, instance):
         data = super().to_representation(instance)

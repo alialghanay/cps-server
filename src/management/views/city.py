@@ -9,6 +9,7 @@ from core.adapter import camel_to_snake, snake_to_camel
 class CityViewSet(viewsets.ModelViewSet):
     queryset = City.objects.all()
     serializer_class = CitySerializer
+    pagination_class = None  # Disable pagination
 
     def create(self, request, *args, **kwargs):
         # Handle bulk creation of nationalities

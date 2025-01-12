@@ -11,7 +11,7 @@ class Diagnosis(models.Model):
         default='positive'
     )
     timestamp = models.DateTimeField(auto_now_add=True)
-    isApproved = models.BooleanField(default=False)
+    is_approved = models.BooleanField(default=False)
     diagnosis = models.TextField()
     
     # Generic Foreign Key Fields for data entry

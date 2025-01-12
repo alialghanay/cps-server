@@ -15,19 +15,24 @@ class SampleSerializer(serializers.ModelSerializer):
         # Default queryset for `sample_source` is all SubOrgan objects
         self.fields["sample_source"].queryset = SubOrgan.objects.all()
 
-    def validate_sample_source(self, value):
+    def validate(self, data):
         """Validate sample_source based on sample_type."""
-        sample_type = self.initial_data.get("sample_type")
+        sample_type = data.get("sample_type")
+        sample_source = data.get("sample_source")
 
         if sample_type == "cytology":
             # If the sample type is `cytology`, validate against Cytology
-            if not Cytology.objects.filter(id=value.id).exists():
-                raise serializers.ValidationError("Cytology samples must be related to a Cytology object.")
+            if not Cytology.objects.filter(id=sample_source.id).exists():
+                raise serializers.ValidationError(
+                    {"sample_source": "Cytology samples must be related to a Cytology object."}
+                )
         else:
             # For all other sample types (default: suborgan), validate against SubOrgan
-            if not SubOrgan.objects.filter(id=value.id).exists():
-                raise serializers.ValidationError("SubOrgan samples must be related to a SubOrgan object.")
-        return value
+            if not SubOrgan.objects.filter(id=sample_source.id).exists():
+                raise serializers.ValidationError(
+                    {"sample_source": "SubOrgan samples must be related to a SubOrgan object."}
+                )
+        return data
 
     def save_generic_fk_fields(self, validated_data):
         """Set content_type and object_id for the GenericForeignKey."""
@@ -52,7 +57,8 @@ class SampleSerializer(serializers.ModelSerializer):
         """Handle updates by setting GenericForeignKey fields."""
         self.save_generic_fk_fields(validated_data)
         return super().update(instance, validated_data)
-     # Convert field names from snake_case to camelCase when sending data to the frontend
+
+    # Convert field names from snake_case to camelCase when sending data to the frontend
     def to_representation(self, instance):
         data = super().to_representation(instance)
         return {snake_to_camel(k): v for k, v in data.items()}

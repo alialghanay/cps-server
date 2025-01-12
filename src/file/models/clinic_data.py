@@ -9,7 +9,7 @@ class ClinicData(models.Model):
     
     department = models.ForeignKey('management.Department', blank=True, null=True, on_delete=models.SET_NULL)
     
-    doctor = models.ForeignKey('user.Doctor', blank=True, null=True, on_delete=models.SET_NULL)
+    doctor = models.CharField(blank=True, null=True)
     
     hiv_status = models.BooleanField()
     hcv_status = models.BooleanField()

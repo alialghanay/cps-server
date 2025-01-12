@@ -1,6 +1,6 @@
 from rest_framework import viewsets
 from management.models import MedicalFacility
-from management.serializers import MedicalFacilitySerializer
+from management.serializers import MedicalFacilitySerializer, MedicalFacilityNameSerializer
 from rest_framework.response import Response
 from rest_framework import status
 from core.adapter import camel_to_snake, snake_to_camel
@@ -49,3 +49,17 @@ class MedicalFacilityViewSet(viewsets.ModelViewSet):
         data = {camel_to_snake(k): v for k, v in data.items()}
         return super().to_internal_value(data)
     
+class MedicalFacilityNameViewSet(viewsets.ModelViewSet):
+    queryset = MedicalFacility.objects.all().order_by('id')
+    serializer_class = MedicalFacilityNameSerializer
+    http_method_names = ['get']
+    pagination_class = None
+    
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        return {snake_to_camel(k): v for k, v in data.items()}
+
+    # Convert field names from camelCase to snake_case when accepting data from the frontend
+    def to_internal_value(self, data):
+        data = {camel_to_snake(k): v for k, v in data.items()}
+        return super().to_internal_value(data)
