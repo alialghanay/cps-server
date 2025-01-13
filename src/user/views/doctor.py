@@ -12,27 +12,21 @@ class DoctorViewSet(viewsets.ModelViewSet):
     # Querying the Doctor model directly
     queryset = Doctor.objects.all().order_by('id')
     serializer_class = DoctorSerializer
-    permission_classes = [IsDoctor, IsAuthenticated]
+    permission_classes = [IsAuthenticated]
+    filter_backends = [SearchFilter]
+    search_fields = ['first_name', 'last_name', 'username', 'email']
+    allowed_roles = ['admin']
 
     def perform_create(self, serializer):
         # Directly save the serializer; password will be hashed in the serializer
         serializer.save()
-    def list(self, request, *args, **kwargs):
-        queryset = self.filter_queryset(self.get_queryset())
-
-        # Search logic for 'name' query parameter
-        search_query = request.query_params.get('name', None)
-        if search_query:
-            queryset = queryset.filter(
-                Q(first_name__icontains=search_query) |
-                Q(middle_name__icontains=search_query) |
-                Q(last_name__icontains=search_query)
-            )
-
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
-
-        serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data)
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        search = self.request.query_params.get('search', None)
+        if search:
+            search_terms = search.split()
+            query = Q()
+            for term in search_terms:
+                query |= Q(first_name__icontains=term) | Q(last_name__icontains=term) | Q(username__icontains=term) | Q(email__icontains=term)
+            queryset = queryset.filter(query)
+        return queryset

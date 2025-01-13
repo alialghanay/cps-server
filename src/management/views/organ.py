@@ -10,6 +10,8 @@ class OrganViewSet(viewsets.ModelViewSet):
     queryset = Organ.objects.all()
     serializer_class = OrganSerializer
     
+    allowed_roles = ['data_entry', 'reception', 'specialist', 'consultant']
+
     def get_queryset(self):
         """
         Optionally restricts the returned organ to a given search term in the query parameters.
@@ -45,6 +47,7 @@ class OrganViewSet(viewsets.ModelViewSet):
 class SubOrganViewSet(viewsets.ModelViewSet):
     queryset = SubOrgan.objects.all()
     serializer_class = SubOrganSerializer
+    allowed_roles = ['data_entry', 'reception', 'specialist', 'consultant']
 
     def create(self, request, *args, **kwargs):
         # Handle bulk creation of nationalities
@@ -71,7 +74,8 @@ class SubOrganNamesViewSet(viewsets.ModelViewSet):
     serializer_class = SubOrganNamesSerializer
     pagination_class = None
     http_method_names = ['get']
-    
+    allowed_roles = ['data_entry', 'reception', 'specialist', 'consultant']
+
      # Convert field names from snake_case to camelCase when sending data to the frontend
     def to_representation(self, instance):
         data = super().to_representation(instance)

@@ -7,6 +7,8 @@ class NationalViewSet(viewsets.ModelViewSet):
     queryset = National.objects.all()
     serializer_class = NationalSerializer
     pagination_class = None  # Disable pagination
+    
+    allowed_roles = ['data_entry', 'reception', 'specialist', 'consultant']
 
     def create(self, request, *args, **kwargs):
         # Handle bulk creation of nationalities

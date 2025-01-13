@@ -2,8 +2,7 @@ from django.urls import path, include
 from django.contrib.auth import views as auth_views
 from rest_framework.routers import DefaultRouter
 from user.views import (
-    AdminViewSet,
-    ReceptionViewSet,
+    EmployeeViewSet,
     DoctorViewSet,
     PatientViewSet,
     TokenObtainPairFormView,
@@ -12,13 +11,11 @@ from user.views import (
     VerifyOTPView,
     ToggleUserStatusView,
     ResetPasswordView,
-    StaffListView,
 )
 
 # Register ViewSets with the router
 router = DefaultRouter()
-router.register(r'admins', AdminViewSet, basename='admin')
-router.register(r'receptions', ReceptionViewSet, basename='reception')
+router.register(r'employees', EmployeeViewSet, basename='employee')
 router.register(r'doctors', DoctorViewSet, basename='doctor')
 router.register(r'patients', PatientViewSet, basename='patient')
 
@@ -43,6 +40,4 @@ urlpatterns = [
 
     # User status toggle route
     path('user/<int:user_id>/toggle-status/', ToggleUserStatusView.as_view(), name='toggle_user_status'),
-
-    path('api/staff/', StaffListView.as_view(), name='staff-list'),
 ]

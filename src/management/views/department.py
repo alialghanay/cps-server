@@ -8,6 +8,7 @@ from core.adapter import camel_to_snake, snake_to_camel
 class DepartmentViewSet(viewsets.ModelViewSet):
     queryset = Department.objects.all()
     serializer_class = DepartmentSerializer
+    allowed_roles = ['admin', 'specialist', 'consultant']
 
     def create(self, request, *args, **kwargs):
         # Handle bulk creation of nationalities
@@ -34,6 +35,8 @@ class DepartmentNamesViewSet(viewsets.ModelViewSet):
     serializer_class = DepartmentNamesSerializer
     http_method_names = ['get']
     pagination_class = None
+    allowed_roles = ['data_entry', 'reception', 'specialist', 'consultant']
+
     # Convert field names from snake_case to camelCase when sending data to the frontend
     def to_representation(self, instance):
         data = super().to_representation(instance)

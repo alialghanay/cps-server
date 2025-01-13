@@ -1,6 +1,10 @@
 from .abstract_permission import AbstractPermission
 
+# Patient Permission
 class IsPatient(AbstractPermission):
+    """
+    Permission class to check if the user is a patient or an admin.
+    """
     def has_permission(self, request, view):
         if request.user.is_patient():
             return True

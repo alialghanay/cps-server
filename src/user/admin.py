@@ -1,11 +1,11 @@
 from django.contrib import admin
-from .models import Admin, Doctor, Patient, Reception, User, OTP
+from .models import Employee, Doctor, Patient, User, OTP
 
 class GroupInline(admin.TabularInline):
     model = User.groups.through  # This links the User model and Group model
     extra = 1  # Number of empty inline forms to show
 
-@admin.register(Admin)
+@admin.register(Employee)
 class AdminAdmin(admin.ModelAdmin):
     list_display = ('username', 'email', 'is_active', 'is_staff')
     search_fields = ('username', 'email')
@@ -19,12 +19,6 @@ class DoctorAdmin(admin.ModelAdmin):
 
 @admin.register(Patient)
 class PatientAdmin(admin.ModelAdmin):
-    list_display = ('username', 'email', 'is_active')
-    search_fields = ('username', 'email')
-
-
-@admin.register(Reception)
-class ReceptionAdmin(admin.ModelAdmin):
     list_display = ('username', 'email', 'is_active')
     search_fields = ('username', 'email')
 

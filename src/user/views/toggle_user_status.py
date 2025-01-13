@@ -1,7 +1,7 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from user.models import Patient, Admin, Doctor, Reception
+from user.models import Patient, Doctor, Employee
 from core.adapter import camel_to_snake
 
 class ToggleUserStatusView(APIView):
@@ -26,7 +26,7 @@ class ToggleUserStatusView(APIView):
             )
 
         # List of all user models to check
-        user_models = [Patient, Admin, Doctor, Reception]
+        user_models = [Patient, Employee, Doctor]
 
         for model in user_models:
             try:

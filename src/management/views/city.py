@@ -10,6 +10,7 @@ class CityViewSet(viewsets.ModelViewSet):
     queryset = City.objects.all()
     serializer_class = CitySerializer
     pagination_class = None  # Disable pagination
+    allowed_roles = ['data_entry', 'reception', 'specialist', 'consultant']
 
     def create(self, request, *args, **kwargs):
         # Handle bulk creation of nationalities

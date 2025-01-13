@@ -2,7 +2,7 @@ from rest_framework import serializers
 from rest_framework.response import Response
 from django.contrib.auth.hashers import make_password
 from django.core.mail import send_mail
-from user.models import OTP, Admin, Doctor, Patient, Reception
+from user.models import OTP, Employee, Doctor, Patient
 from django.contrib.contenttypes.models import ContentType
 import uuid
 from core.adapter import camel_to_snake, snake_to_camel
@@ -12,7 +12,7 @@ class ResetPasswordSerializer(serializers.Serializer):
 
     email = serializers.EmailField(required=False)
     username = serializers.CharField(required=False)
-    user_type = serializers.ChoiceField(choices=['admin', 'doctor', 'patient', 'reception'], required=False)
+    user_type = serializers.ChoiceField(choices=['employee', 'doctor', 'patient'], required=False)
     otp_code = serializers.CharField(required=False)
     new_password = serializers.CharField(write_only=True, required=False)
     repeat_password = serializers.CharField(write_only=True, required=False)
@@ -27,10 +27,9 @@ class ResetPasswordSerializer(serializers.Serializer):
                     raise serializers.ValidationError({field: f"{field} is required for step {step}."})
 
             user_model = {
-                'admin': Admin,
+                'employee': Employee,
                 'doctor': Doctor,
                 'patient': Patient,
-                'reception': Reception,
             }.get(data['user_type'])
 
             try:
@@ -47,10 +46,9 @@ class ResetPasswordSerializer(serializers.Serializer):
                     raise serializers.ValidationError({field: f"{field} is required for step {step}."})
 
             user_model = {
-                'admin': Admin,
+                'employee': Employee,
                 'doctor': Doctor,
                 'patient': Patient,
-                'reception': Reception,
             }.get(data['user_type'])
 
             try:

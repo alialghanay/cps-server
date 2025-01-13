@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.contrib.contenttypes.models import ContentType
 from file.models import Diagnosis
-from user.models import Admin, Doctor, Reception
+from user.models import Employee, Doctor
 from core.adapter import camel_to_snake, snake_to_camel
 
 class DiagnosisSerializer(serializers.ModelSerializer):
@@ -18,9 +18,8 @@ class DiagnosisSerializer(serializers.ModelSerializer):
                 "username": obj.data_entry.username,
                 "email": obj.data_entry.email,
                 "role": (
-                    "Admin" if isinstance(obj.data_entry, Admin) else
+                    "Employee" if isinstance(obj.data_entry, Employee) else
                     "Doctor" if isinstance(obj.data_entry, Doctor) else
-                    "Reception" if isinstance(obj.data_entry, Reception) else
                     "Unknown"
                 ),
             }
@@ -32,12 +31,10 @@ class DiagnosisSerializer(serializers.ModelSerializer):
         user = request.user
 
         # Determine the `content_type` and `object_id` based on the user type
-        if user.is_admin():
-            validated_data['content_type'] = ContentType.objects.get_for_model(Admin)
+        if user.is_admin() or user.is_data():
+            validated_data['content_type'] = ContentType.objects.get_for_model(Employee)
         elif user.is_doctor():
             validated_data['content_type'] = ContentType.objects.get_for_model(Doctor)
-        elif user.is_reception():
-            validated_data['content_type'] = ContentType.objects.get_for_model(Reception)
         else:
             raise serializers.ValidationError({"detail": "Invalid user type for data entry."})
 

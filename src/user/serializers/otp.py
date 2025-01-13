@@ -1,25 +1,24 @@
 from rest_framework import serializers
 from django.contrib.contenttypes.models import ContentType
-from user.models import OTP, Admin, Doctor, Patient, Reception
+from user.models import OTP, Employee, Doctor, Patient
 from core.adapter import camel_to_snake, snake_to_camel
 
 class OTPRequestSerializer(serializers.Serializer):
     ''' Serializer for OTP request '''
     email = serializers.EmailField()
     user_type = serializers.ChoiceField(choices=[
-        ('admin', 'Admin'),
+        ('employee', 'Employee'),
         ('doctor', 'Doctor'),
         ('patient', 'Patient'),
-        ('reception', 'Reception'),
     ])
 
     def validate(self, data):
         user_model = {
-            'admin': Admin,
-            'doctor': Doctor,
-            'patient': Patient,
-            'reception': Reception,
-        }.get(data['user_type'])
+                'employee': Employee,
+                'doctor': Doctor,
+                'patient': Patient,
+            }.get(data['user_type'])
+
 
         if not user_model.objects.filter(email=data['email']).exists():
             raise serializers.ValidationError("Email not registered.")
@@ -39,19 +38,17 @@ class OTPVerifySerializer(serializers.Serializer):
     email = serializers.EmailField()
     otp_code = serializers.CharField(max_length=6)
     user_type = serializers.ChoiceField(choices=[
-        ('admin', 'Admin'),
+        ('employee', 'Employee'),
         ('doctor', 'Doctor'),
         ('patient', 'Patient'),
-        ('reception', 'Reception'),
     ])
 
     def validate(self, data):
         user_model = {
-            'admin': Admin,
+            'employee': Employee,
             'doctor': Doctor,
             'patient': Patient,
-            'reception': Reception,
-        }.get(data['user_type'])
+            }.get(data['user_type'])
 
         try:
             user = user_model.objects.get(email=data['email'])

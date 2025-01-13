@@ -5,12 +5,16 @@ from rest_framework.response import Response
 from rest_framework import status
 from core.adapter import camel_to_snake, snake_to_camel
 from rest_framework.filters import SearchFilter
-from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models import Q
+from rest_framework.permissions import IsAuthenticated
+from user.permissions import IsDoctor, IsEmployeeRole
 
 class MedicalFacilityViewSet(viewsets.ModelViewSet):
     queryset = MedicalFacility.objects.all().order_by('id')
     serializer_class = MedicalFacilitySerializer
+    filter_backends = [SearchFilter]
+    search_fields = ['name', 'address', 'type']
+    allowed_permissions = ['admin', 'consultant']
 
     def create(self, request, *args, **kwargs):
         # Handle bulk creation of nationalities
@@ -24,21 +28,16 @@ class MedicalFacilityViewSet(viewsets.ModelViewSet):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
      # Convert field names from snake_case to camelCase when sending data to the frontend
     
-    def list(self, request, *args, **kwargs):
-        queryset = self.filter_queryset(self.get_queryset())
-
-        # Search logic for 'name' query parameter
-        search_query = request.query_params.get('name', None)
-        if search_query:
-            queryset = queryset.filter(Q(name__icontains=search_query))
-
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
-
-        serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data)
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        search = self.request.query_params.get('search', None)
+        if search:
+            search_terms = search.split()
+            query = Q()
+            for term in search_terms:
+                query |= Q(name__icontains=term) | Q(address__icontains=term) | Q(type__icontains=term)
+            queryset = queryset.filter(query)
+        return queryset
     
     def to_representation(self, instance):
         data = super().to_representation(instance)

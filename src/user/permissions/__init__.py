@@ -1,5 +1,4 @@
-from .admin import IsAdmin
-from .reception import IsReception
+from .employee import IsEmployeeRole
 from .doctor import IsDoctor
 from .patient import IsPatient
-__all__ = ['IsAdmin', 'IsReception', 'IsDoctor', 'IsPatient']
+__all__ = ['IsEmployeeRole', 'IsReception', 'IsDoctor', 'IsPatient']

@@ -1,7 +1,7 @@
 from .clinic_data import ClinicDataViewSet
 from .diagnos import DiagnosisViewSet
 from .sample import SampleViewSet
-from .file import FileViewSet, FileReportView, FileReceptionView, FileDiagnosisView
+from .file import FileViewSet, FileReceptionView
 
 
 
@@ -10,7 +10,5 @@ __all__ = [
     'DiagnosisViewSet',
     'SampleViewSet',
     'FileViewSet',
-    'FileReportView',
     'FileReceptionView',
-    'FileDiagnosisView',
 ]

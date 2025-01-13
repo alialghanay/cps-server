@@ -3,157 +3,121 @@ from file.models import File, ClinicData, Diagnosis, Sample
 from user.serializers import PatientSerializer
 from file.serializers import ClinicDataSerializer, DiagnosisSerializer, SampleSerializer
 from django.contrib.contenttypes.models import ContentType
-from user.models import Admin, Doctor, Reception, Patient
+from user.models import Employee, Doctor
 from core.adapter import camel_to_snake, snake_to_camel
 
 
 class FileSerializer(serializers.ModelSerializer):
     created_by = serializers.SerializerMethodField()
     updated_by = serializers.SerializerMethodField()
-    status = serializers.CharField(read_only=True)
-    file_no = serializers.CharField(read_only=True)
-
-    # Nested serializers for related fields
-    patient = PatientSerializer()
-    clinic_data = ClinicDataSerializer()
+    patient = PatientSerializer(required=True)
+    clinic_data = ClinicDataSerializer(required=True)
     diagnosis = DiagnosisSerializer(allow_null=True, required=False)
     sample = SampleSerializer(many=True)
 
+    class Meta:
+        model = File
+        exclude = ["content_type", "object_id"]
+
     def get_created_by(self, obj):
-        """Retrieve the user associated with the file."""
-        if obj.created_by:
-            return {
-                "id": obj.created_by.id,
-                "username": obj.created_by.username,
-                "email": obj.created_by.email,
-                "role": (
-                    "Admin" if isinstance(obj.created_by, Admin) else
-                    "Doctor" if isinstance(obj.created_by, Doctor) else
-                    "Reception" if isinstance(obj.created_by, Reception) else
-                    "Unknown"
-                ),
-            }
-        return None
+        return self._get_user_info(obj.created_by)
 
     def get_updated_by(self, obj):
-        """Retrieve the last user who updated the file."""
-        if obj.updated_by:
-            return {
-                "id": obj.updated_by.id,
-                "username": obj.updated_by.username,
-                "email": obj.updated_by.email,
-            }
-        return None
+        return self._get_user_info(obj.updated_by)
 
-    def create(self, validated_data):
-        patient_data = validated_data.pop('patient')
-        clinic_data_data = validated_data.pop('clinic_data')
-        diagnosis_data = validated_data.pop('diagnosis', None)
-        sample_data = validated_data.pop('sample', [])
+    def _get_user_info(self, user):
+        if not user:
+            return None
+        return {
+            "id": user.id,
+            "username": user.username,
+            "email": user.email,
+            "role": "Employee" if isinstance(user, Employee) else "Doctor" if isinstance(user, Doctor) else "Unknown",
+        }
 
-        # Convert model instances to primary key values
-        patient_data['nationality'] = patient_data['nationality'].id
-        patient_data['city'] = patient_data['city'].id
-        patient_data['residence'] = patient_data['residence'].id
+    def _process_related_fields(self, validated_data):
+        patient_data = validated_data.pop("patient", None)
+        if not patient_data:
+            raise serializers.ValidationError("Patient data is required.")
+        
+        clinic_data_data = validated_data.pop("clinic_data")
+        diagnosis_data = validated_data.pop("diagnosis", None)
+        sample_data = validated_data.pop("sample", [])
 
-        # Handle Patient using PatientSerializer
-        patient_serializer = PatientSerializer(data=patient_data)
+        patient_data = self._convert_related_ids(patient_data, ["nationality", "city", "residence"])
+        patient_serializer = PatientSerializer(data=patient_data, context=self.context)
         patient_serializer.is_valid(raise_exception=True)
         patient = patient_serializer.save()
-        generated_password = patient_serializer._generated_password  # Get the generated password
-        # Handle ClinicData
+
         clinic_data = ClinicData.objects.create(**clinic_data_data)
+        diagnosis = Diagnosis.objects.create(**diagnosis_data) if diagnosis_data else None
+        samples = [Sample.objects.create(**data) for data in sample_data]
+        return patient, clinic_data, diagnosis, samples
 
-        # Handle Diagnosis
-        diagnosis = None
-        if diagnosis_data:
-            diagnosis = Diagnosis.objects.create(**diagnosis_data)
+    def get_patient(self, obj):
+        patient_serializer = PatientSerializer(obj.patient, context=self.context)
+        patient_data = patient_serializer.data
 
-        # Handle the sample data
-        sample_objs = [Sample.objects.create(**sample) for sample in sample_data]
+        if self.context.get("request") and self.context["request"].method == "POST" and "password" in self.context:
+            patient_data["password"] = self.context["password"]
 
-        # Get the current authenticated user
-        request = self.context.get('request')
-        user = request.user
+        return patient_data
 
-        # Determine the `content_type` and `object_id` based on the user type
-        if user.is_admin():
-            validated_data['content_type'] = ContentType.objects.get_for_model(Admin)
-        elif user.is_doctor():
-            validated_data['content_type'] = ContentType.objects.get_for_model(Doctor)
-        elif user.is_reception():
-            validated_data['content_type'] = ContentType.objects.get_for_model(Reception)
-        else:
-            raise serializers.ValidationError({"detail": "Invalid user type for data entry."})
+    @staticmethod
+    def _convert_related_ids(data, fields):
+        for field in fields:
+            if field in data:
+                data[field] = data[field].id
+        return data
 
-        validated_data['object_id'] = user.id  # Use the authenticated user's ID
-        validated_data['updated_by'] = user  # Set the `updated_by` field to the current user
+    def create(self, validated_data):
+        patient, clinic_data, diagnosis, samples = self._process_related_fields(validated_data)
+        user = self.context["request"].user
+        content_type = ContentType.objects.get_for_model(Employee if user.is_employee() else Doctor)
+        validated_data.update({"content_type": content_type, "object_id": user.id, "updated_by": user})
 
-        # Create the File object
-        file = File.objects.create(patient=patient, clinic_data=clinic_data, diagnosis=diagnosis, **validated_data)
-
-        # Add many-to-many samples
-        file.sample.set(sample_objs)
-
-        # Attach the password to the serializer context for inclusion in the response
-        self.context['generated_password'] = generated_password
-
+        file = File.objects.create(
+            patient=patient, clinic_data=clinic_data, diagnosis=diagnosis, **validated_data
+        )
+        file.sample.set(samples)
         return file
 
     def update(self, instance, validated_data):
-        patient_data = validated_data.pop('patient', None)
-        clinic_data_data = validated_data.pop('clinic_data', None)
-        diagnosis_data = validated_data.pop('diagnosis', None)
-        sample_data = validated_data.pop('sample', [])
-
-         # Convert model instances to primary key values
-        patient_data['nationality'] = patient_data['nationality'].id
-        patient_data['city'] = patient_data['city'].id
-        patient_data['residence'] = patient_data['residence'].id
-
-        # Update Patient
-        if patient_data:
-            patient_serializer = PatientSerializer(instance.patient, data=patient_data)
+        if "patient" in validated_data:
+            patient_data = validated_data.pop("patient")
+            patient_data = self._convert_related_ids(patient_data, ["nationality", "city", "residence"])
+            patient_serializer = PatientSerializer(instance=instance.patient, data=patient_data, context=self.context)
             patient_serializer.is_valid(raise_exception=True)
             patient_serializer.save()
 
-        # Update ClinicData
-        if clinic_data_data:
+        if "clinic_data" in validated_data:
+            clinic_data_data = validated_data.pop("clinic_data")
             for attr, value in clinic_data_data.items():
                 setattr(instance.clinic_data, attr, value)
             instance.clinic_data.save()
 
-        # Update Diagnosis
-        if diagnosis_data:
+        if "diagnosis" in validated_data and instance.diagnosis:
+            diagnosis_data = validated_data.pop("diagnosis")
             for attr, value in diagnosis_data.items():
                 setattr(instance.diagnosis, attr, value)
             instance.diagnosis.save()
 
-        # Update Samples
-        if sample_data:
-            sample_objs = [Sample.objects.create(**sample) for sample in sample_data]
-            instance.sample.set(sample_objs)
+        if "sample" in validated_data:
+            sample_data = validated_data.pop("sample")
+            samples = [Sample.objects.create(**data) for data in sample_data]
+            instance.sample.set(samples)
 
-        # Update `updated_by` field to the current user
-        request = self.context.get('request')
-        user = request.user
-        instance.updated_by = user
-
-        # Update other fields
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
 
+        instance.updated_by = self.context["request"].user
         instance.save()
         return instance
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
+        data["patient"] = self.get_patient(instance)
         return {snake_to_camel(k): v for k, v in data.items()}
 
     def to_internal_value(self, data):
-        data = {camel_to_snake(k): v for k, v in data.items()}
-        return super().to_internal_value(data)
-
-    class Meta:
-        model = File
-        exclude = ["content_type", "object_id"]
+        return super().to_internal_value({camel_to_snake(k): v for k, v in data.items()})

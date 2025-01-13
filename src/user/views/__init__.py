@@ -1,9 +1,7 @@
 # Views for user roles
-from .admin import AdminViewSet
-from .reception import ReceptionViewSet
+from .employee import EmployeeViewSet
 from .doctor import DoctorViewSet
 from .patient import PatientViewSet
-from .staff import StaffListView
 
 # Views for OTP operations
 from .otp import SendOTPView, VerifyOTPView
@@ -18,11 +16,9 @@ from .reset_password import ResetPasswordView
 # Define __all__ for explicit exports
 __all__ = [
     # User role viewsets
-    'AdminViewSet', 
-    'ReceptionViewSet', 
+    'EmployeeViewSet', 
     'DoctorViewSet', 
     'PatientViewSet',
-    'StaffListView',
 
     # OTP views
     'SendOTPView', 

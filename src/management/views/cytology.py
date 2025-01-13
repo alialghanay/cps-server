@@ -34,7 +34,8 @@ class CytologyNamesViewSet(viewsets.ModelViewSet):
     serializer_class = CytologyNamesSerializer
     pagination_class = None
     http_method_names = ['get']
-    
+    allowed_roles = ['data_entry', 'reception', 'specialist', 'consultant']
+
      # Convert field names from snake_case to camelCase when sending data to the frontend
     def to_representation(self, instance):
         data = super().to_representation(instance)

@@ -2,7 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from django.core.mail import send_mail
-from user.models import OTP, Admin, Doctor, Patient, Reception
+from user.models import OTP, Doctor, Patient, Employee
 from user.serializers import OTPRequestSerializer, OTPVerifySerializer
 from django.contrib.contenttypes.models import ContentType
 
@@ -16,10 +16,9 @@ class SendOTPView(APIView):
         email = serializer.validated_data['email']
 
         user_model = {
-            'admin': Admin,
+            'employee': Employee,
             'doctor': Doctor,
             'patient': Patient,
-            'reception': Reception,
         }.get(user_type)
         user = user_model.objects.get(email=email)
 
@@ -50,10 +49,9 @@ class VerifyOTPView(APIView):
         otp_code = serializer.validated_data['otp_code']
 
         user_model = {
-            'admin': Admin,
+            'employee': Employee,
             'doctor': Doctor,
             'patient': Patient,
-            'reception': Reception,
         }.get(user_type)
         user = user_model.objects.get(email=email)
 

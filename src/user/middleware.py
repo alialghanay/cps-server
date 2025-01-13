@@ -14,7 +14,7 @@ class RoleBasedAccessMiddleware:
         logger.info(f"Request Headers: {request.headers}")
         
         # Skip authentication for specific paths
-        if request.path.startswith('/admin') or request.path in ['/auth/login/', '/auth/token/', '/auth/token/refresh/']:
+        if request.path.startswith('/admin') or request.path in ['/auth/login/', '/auth/token/', '/auth/token/refresh/', '/auth/reset-password/']:
             return self.get_response(request)
 
         try:
@@ -38,12 +38,18 @@ class RoleBasedAccessMiddleware:
         """
         Identify the role of the authenticated user.
         """
-        if user.is_admin():
+        if user.is_employee() and user.has_role('admin'):
             return 'Admin'
-        elif user.is_doctor():
-            return 'Doctor'
-        elif user.is_reception():
+        elif user.is_employee() and user.has_role('data_entry'):
+            return 'Data Entry'
+        elif user.is_employee() and user.has_role('reception'):
             return 'Reception'
+        elif user.is_doctor() and user.has_role('sho'):
+            return 'SHO'
+        elif user.is_doctor() and user.has_role('specialist'):
+            return 'Specialist'
+        elif user.is_doctor() and user.has_role('consultant'):
+            return 'Consultant'
         elif user.is_patient():
             return 'Patient'
         else:
@@ -54,19 +60,18 @@ class RoleBasedAccessMiddleware:
         """
         Enforce role-based access control based on user roles.
         """
-        if role_instance == 'Admin':
+        if role_instance == 'Admin' or role_instance == 'Consultant':
             # Admins have unrestricted access
             return self.get_response(request)
-
-        if role_instance == 'Doctor':
+        
+        if role_instance == 'Consultant':
             # Doctors can access `/restricted-to-doctor/` routes
             if request.path.startswith('/restricted-to-doctor/'):
                 return self.get_response(request)
             return JsonResponse({'detail': 'Permission denied'}, status=403)
 
         if role_instance == 'Reception':
-            # Receptions can access `/restricted-to-reception/` routes
-            if request.path.startswith('/restricted-to-reception/'):
+            if request.path in (['/file/file-reception/']) or (request.path.startswith('/management/api/') and request.method == 'GET'):
                 return self.get_response(request)
             return JsonResponse({'detail': 'Permission denied'}, status=403)
 

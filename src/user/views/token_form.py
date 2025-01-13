@@ -5,6 +5,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from django.contrib.auth import authenticate
+from core.adapter import camel_to_snake, snake_to_camel
+
 
 class TokenRefreshFormView(APIView):
     permission_classes = (AllowAny,)
@@ -20,7 +22,7 @@ class TokenRefreshFormView(APIView):
             refresh = RefreshToken(refresh_token)
             access_token = refresh.access_token
             return Response({
-                'access': str(access_token)
+                snake_to_camel('access'): str(access_token)
             })
         except Exception as e:
             return Response({'detail': 'Invalid refresh token.'}, status=status.HTTP_401_UNAUTHORIZED)
@@ -42,24 +44,21 @@ class TokenObtainPairFormView(APIView):
         if user is None:
             return Response({'detail': 'Invalid credentials.'}, status=status.HTTP_401_UNAUTHORIZED)
         
-         # Determine user type
-        if user.is_admin():
-            user_type = 'admin'
-        elif user.is_doctor():
-            user_type = 'doctor'
-        elif user.is_patient():
+        # Determine user type
+        if hasattr(user, 'employee'):
+            user_type = user.employee.role
+        elif hasattr(user, 'doctor'):
+            user_type = user.doctor.role
+        elif hasattr(user, 'patient'):
             user_type = 'patient'
-        elif user.is_reception():
-            user_type = 'reception'
         else:
             user_type = 'unknown'
-        if user is not None:
-            refresh = RefreshToken.for_user(user)
-            return Response({
-                'name' : user.get_full_name(),
-                'username': user.username,
-                'user_type' : user_type,
-                'refresh': str(refresh),
-                'access': str(refresh.access_token),
-            })
-        return Response({'detail': 'Invalid credentials.'}, status=status.HTTP_401_UNAUTHORIZED)
+
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            snake_to_camel('name'): user.get_full_name(),
+            snake_to_camel('username'): user.username,
+            snake_to_camel('user_type'): user_type,
+            snake_to_camel('refresh'): str(refresh),
+            snake_to_camel('access'): str(refresh.access_token),
+        })
