@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from file.models import  ClinicData
-from core.adapter import camel_to_snake, snake_to_camel
+from common.adapter import camel_to_snake, snake_to_camel
 
 class ClinicDataSerializer(serializers.ModelSerializer):
     medical_facility_name = serializers.SerializerMethodField(read_only=True)

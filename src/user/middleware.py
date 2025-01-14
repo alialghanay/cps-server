@@ -12,18 +12,26 @@ class RoleBasedAccessMiddleware:
 
     def __call__(self, request):
         logger.info(f"Request Headers: {request.headers}")
-        
-        # Skip authentication for specific paths
-        if request.path.startswith('/admin') or request.path in ['/auth/login/', '/auth/token/', '/auth/token/refresh/', '/auth/reset-password/']:
+
+        # 1) Skip auth for specific open paths:
+        if (
+            request.path.startswith('/admin')
+            or request.path in [
+                '/auth/login/',
+                '/auth/token/',
+                '/auth/token/refresh/',
+                '/auth/reset-password/'
+            ]
+        ):
             return self.get_response(request)
 
+        # 2) Attempt to authenticate user via JWT
         try:
-            # Authenticate the user
             auth_result = self.jwt_authenticator.authenticate(request)
             if auth_result is not None:
                 user, token = auth_result
                 request.user = user
-                # Identify user role dynamically
+                # Determine role
                 request.user_role = self.get_user_role(user)
             else:
                 return JsonResponse({'detail': 'Authentication required'}, status=401)
@@ -31,8 +39,9 @@ class RoleBasedAccessMiddleware:
             logger.warning(f"Authentication Failed: {e}")
             return JsonResponse({'detail': 'Authentication failed'}, status=401)
 
-        # Role-based access control
-        return self.handle_role_based_access(request, getattr(request, 'user_role', None))
+        # 3) Enforce role-based checks:
+        role = getattr(request, 'user_role', None)
+        return self.handle_role_based_access(request, role)
 
     def get_user_role(self, user):
         """
@@ -41,7 +50,7 @@ class RoleBasedAccessMiddleware:
         if user.is_employee() and user.has_role('admin'):
             return 'Admin'
         elif user.is_employee() and user.has_role('data_entry'):
-            return 'Data Entry'
+            return 'DataEntry'
         elif user.is_employee() and user.has_role('reception'):
             return 'Reception'
         elif user.is_doctor() and user.has_role('sho'):
@@ -59,27 +68,30 @@ class RoleBasedAccessMiddleware:
     def handle_role_based_access(self, request, role_instance):
         """
         Enforce role-based access control based on user roles.
+        Adjust as needed for your project's new logic.
         """
-        if role_instance == 'Admin' or role_instance == 'Consultant':
-            # Admins have unrestricted access
+
+        # --- Admin / Specialist / Consultant => full access
+        if role_instance in ['Admin', 'Specialist', 'Consultant']:
             return self.get_response(request)
-        
-        if role_instance == 'Consultant':
-            # Doctors can access `/restricted-to-doctor/` routes
-            if request.path.startswith('/restricted-to-doctor/'):
-                return self.get_response(request)
-            return JsonResponse({'detail': 'Permission denied'}, status=403)
 
+        # --- Data Entry => (example) also full access
+        #     If you need to restrict them, add logic here
+        if role_instance == 'DataEntry':
+            return self.get_response(request)
+
+        # --- Reception => can access only /api/files/*, block everything else
         if role_instance == 'Reception':
-            if request.path in (['/file/file-reception/']) or (request.path.startswith('/management/api/') and request.method == 'GET'):
+            print(request.path)
+            if request.path.startswith('/file/api/'):
                 return self.get_response(request)
             return JsonResponse({'detail': 'Permission denied'}, status=403)
 
+        # --- Patient => can access only /restricted-to-patient/* 
         if role_instance == 'Patient':
-            # Patients can access `/restricted-to-patient/` routes
             if request.path.startswith('/restricted-to-patient/'):
                 return self.get_response(request)
             return JsonResponse({'detail': 'Permission denied'}, status=403)
 
-        # Invalid user role
+        # Any unknown or missing role => deny
         return JsonResponse({'detail': 'Invalid user type'}, status=403)

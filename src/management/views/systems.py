@@ -1,7 +1,7 @@
 from rest_framework import viewsets
 from management.models import System
 from management.serializers import SystemsSerializer
-from core.adapter import camel_to_snake, snake_to_camel
+from common.adapter import camel_to_snake, snake_to_camel
 
 class SystemsViewSet(viewsets.ModelViewSet):
     queryset = System.objects.all()

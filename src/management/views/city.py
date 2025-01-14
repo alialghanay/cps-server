@@ -4,7 +4,7 @@ from rest_framework.decorators import action
 from management.models import City
 from management.serializers import CitySerializer
 from rest_framework import status
-from core.adapter import camel_to_snake, snake_to_camel
+from common.adapter import camel_to_snake, snake_to_camel
 
 class CityViewSet(viewsets.ModelViewSet):
     queryset = City.objects.all()

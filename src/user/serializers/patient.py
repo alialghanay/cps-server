@@ -1,9 +1,11 @@
 from rest_framework import serializers
 from user.models import Patient
 from management.models import City, National
-from core.adapter import camel_to_snake, snake_to_camel
+from common.adapter import camel_to_snake, snake_to_camel
 import random
 import string
+import logging
+logger = logging.getLogger(__name__)
 
 class PatientSerializer(serializers.ModelSerializer):
     """Serializer for Patient model."""
@@ -17,7 +19,7 @@ class PatientSerializer(serializers.ModelSerializer):
     passport_number = serializers.CharField(write_only=True, required=False)
     first_name = serializers.CharField(write_only=True, required=True)
     last_name = serializers.CharField(write_only=True, required=True)
-    middle_name = serializers.CharField(write_only=True, required=False)
+    middle_name = serializers.CharField(write_only=True, required=False, allow_blank=True, allow_null=True)
     username = serializers.CharField(write_only=True, required=False)
 
     class Meta:
@@ -31,9 +33,9 @@ class PatientSerializer(serializers.ModelSerializer):
     def get_id_or_passport(self, obj):
         """Show national_id for Libyans, and passport_number for non-Libyans."""
         if obj.nationality.name == "ليبي" and obj.national_id:
-            return {"type": "National ID", "value": obj.national_id}
+            return  obj.national_id
         elif obj.passport_number:
-            return {"type": "Passport", "value": obj.passport_number}
+            return obj.passport_number
         return None
 
     def validate(self, data):
@@ -42,6 +44,13 @@ class PatientSerializer(serializers.ModelSerializer):
         national_id = data.get("national_id", getattr(instance, "national_id", None))
         passport_number = data.get("passport_number", getattr(instance, "passport_number", None))
         nationality = data.get("nationality", getattr(instance, "nationality", None))
+        middle_name = data.get("middle_name", getattr(instance, "middle_name", None))
+        
+      # Remove middle_name if blank or None
+        if not middle_name:
+            data.pop("middle_name", None)
+            
+
 
         # Check if the nationality is Libyan
         if nationality.name == "ليبي":
@@ -97,6 +106,7 @@ class PatientSerializer(serializers.ModelSerializer):
         """Update the Patient instance."""
         national_id = validated_data.get("national_id", instance.national_id)
         passport_number = validated_data.get("passport_number", instance.passport_number)
+        logger.info(f"national_id: {national_id}, passport_number: {passport_number}")
 
         # Determine username
         if national_id:
@@ -116,7 +126,7 @@ class PatientSerializer(serializers.ModelSerializer):
         # Update the instance with the new data
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
-
+        logger.info(f"instance: {instance}")
         instance.save()
         return instance
 

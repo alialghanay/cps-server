@@ -4,7 +4,7 @@ from management.serializers import OrganSerializer, SubOrganSerializer, SubOrgan
 from rest_framework.response import Response
 from rest_framework import status
 from django.db.models import Q 
-from core.adapter import camel_to_snake, snake_to_camel
+from common.adapter import camel_to_snake, snake_to_camel
 
 class OrganViewSet(viewsets.ModelViewSet):
     queryset = Organ.objects.all()

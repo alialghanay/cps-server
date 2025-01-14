@@ -3,7 +3,7 @@ from management.models import MedicalFacility
 from management.serializers import MedicalFacilitySerializer, MedicalFacilityNameSerializer
 from rest_framework.response import Response
 from rest_framework import status
-from core.adapter import camel_to_snake, snake_to_camel
+from common.adapter import camel_to_snake, snake_to_camel
 from rest_framework.filters import SearchFilter
 from django.db.models import Q
 from rest_framework.permissions import IsAuthenticated

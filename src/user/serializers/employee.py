@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from user.models import Employee  # Assuming Employee is the new model for all employee types
-from core.adapter import camel_to_snake, snake_to_camel
+from common.adapter import camel_to_snake, snake_to_camel
 
 
 class EmployeeSerializer(serializers.ModelSerializer):
@@ -56,6 +56,28 @@ class EmployeeSerializer(serializers.ModelSerializer):
         """Exclude the password field from updates."""
         validated_data.pop("password", None)  # Ignore password during update
         return super().update(instance, validated_data)
+
+    def to_representation(self, instance):
+        """Convert field names from snake_case to camelCase for the frontend."""
+        data = super().to_representation(instance)
+        return {snake_to_camel(k): v for k, v in data.items()}
+
+    def to_internal_value(self, data):
+        """Convert field names from camelCase to snake_case for the backend."""
+        data = {camel_to_snake(k): v for k, v in data.items()}
+        return super().to_internal_value(data)
+
+class EmployeeNamesSerializer(serializers.ModelSerializer):
+    """Serializer for retrieving only the names of all employees."""
+    name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Employee
+        fields = ["id", "name"]
+
+    def get_name(self, obj):
+        """Concatenate first_name and last_name to create full_name."""
+        return f"{obj.first_name} {obj.last_name}".strip()
 
     def to_representation(self, instance):
         """Convert field names from snake_case to camelCase for the frontend."""

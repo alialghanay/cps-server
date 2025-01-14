@@ -16,7 +16,7 @@ class Patient(User):
         ('female', 'Female'),
     ]
 
-    gerder = models.CharField(max_length=6, choices=GENDER_CHOICES, null=True, blank=True)  # Added
+    gender = models.CharField(max_length=6, choices=GENDER_CHOICES, null=True, blank=True)  # Added
 
     nationality = models.ForeignKey('management.National', null=True, blank=True, on_delete=models.SET_NULL)  # Changed to SET_NULL
 

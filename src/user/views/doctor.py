@@ -1,6 +1,6 @@
 from rest_framework import viewsets
 from user.models import Doctor
-from user.serializers import DoctorSerializer
+from user.serializers import DoctorSerializer, DoctorNamesSerializer
 from user.permissions import IsDoctor
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.filters import SearchFilter
@@ -30,3 +30,14 @@ class DoctorViewSet(viewsets.ModelViewSet):
                 query |= Q(first_name__icontains=term) | Q(last_name__icontains=term) | Q(username__icontains=term) | Q(email__icontains=term)
             queryset = queryset.filter(query)
         return queryset
+
+class ShoNamesViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for retrieving sho doctors names.
+    """
+    queryset = Doctor.objects.filter(role__in=['sho']).order_by('id')
+    serializer_class = DoctorNamesSerializer
+    permission_classes = [IsAuthenticated]
+    allowed_roles = ['admin', 'consultant', 'specialist']
+    http_method_names = ['get']
+    pagination_class = None

@@ -2,7 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from user.models import Patient, Doctor, Employee
-from core.adapter import camel_to_snake
+from common.adapter import camel_to_snake
 
 class ToggleUserStatusView(APIView):
     """

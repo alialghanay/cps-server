@@ -2,7 +2,7 @@ from rest_framework.response import Response
 from rest_framework import status, viewsets
 from management.models import National
 from management.serializers import NationalSerializer
-from core.adapter import camel_to_snake, snake_to_camel
+from common.adapter import camel_to_snake, snake_to_camel
 class NationalViewSet(viewsets.ModelViewSet):
     queryset = National.objects.all()
     serializer_class = NationalSerializer

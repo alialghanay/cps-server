@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.contrib.contenttypes.models import ContentType
 from user.models import OTP, Employee, Doctor, Patient
-from core.adapter import camel_to_snake, snake_to_camel
+from common.adapter import camel_to_snake, snake_to_camel
 
 class OTPRequestSerializer(serializers.Serializer):
     ''' Serializer for OTP request '''

@@ -1,13 +1,23 @@
 from rest_framework.routers import DefaultRouter
-from .views import FileViewSet, FileReceptionView, ClinicDataViewSet, DiagnosisViewSet, SampleViewSet
+from django.urls import path, include
+from .views import (
+    FileViewSet,
+    DiagnosisViewSet,
+    SampleViewSet
+)
 
 router = DefaultRouter()
-router.register(r'files', FileViewSet, basename='file')
-# router.register(r'file-report', FileReportView, basename='filereport')
-router.register(r'file-reception', FileReceptionView, basename='filereception')
-# router.register(r'file-diagnosis', FileDiagnosisView, basename='filediagnosis')
-router.register(r'clinic-data', ClinicDataViewSet, basename='clinicdata')
+
+# Our main "File" endpoint
+router.register(r'files', FileViewSet, basename='files')
+
+# Our "Diagnosis" endpoint, if you still want direct CRUD or approval
 router.register(r'diagnoses', DiagnosisViewSet, basename='diagnosis')
+
+# Our minimal "Sample" endpoint for retrieving/updating sample images, etc.
 router.register(r'samples', SampleViewSet, basename='sample')
 
-urlpatterns = router.urls
+
+urlpatterns = [
+    path('api/', include(router.urls)),
+]

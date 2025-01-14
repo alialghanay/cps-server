@@ -6,6 +6,8 @@ from .diagnosis import Diagnosis
 from .smaple import Sample
 from user.models import Patient, User
 from datetime import datetime
+import logging
+logger = logging.getLogger(__name__)
 
 
 class File(models.Model):
@@ -43,6 +45,7 @@ class File(models.Model):
     # File status
     STATUS_CHOICES = [
         ('pending', 'Pending'),
+        ('assigned', 'Assigned to SHO/DataEntry'),
         ('waiting_approval', 'Waiting for Approval'),
         ('ready_download', 'Ready for Download'),
     ]
@@ -61,7 +64,35 @@ class File(models.Model):
         related_name='updated_files'
     )
 
+     # Track who is assigned as SHO
+    assigned_sho = models.ForeignKey(
+        'user.Doctor',
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name='assigned_sho_files'
+    )
+
+    # Track who is assigned as Data Entry
+    assigned_data_entry = models.ForeignKey(
+        'user.Employee',
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name='assigned_data_entry_files'
+    )
+    
+    referring_doctors = models.ForeignKey(
+        'user.Doctor',
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name='referring_diagnoses'
+        )
+
+
     def save(self, *args, **kwargs):
+        previous_status = self.status
         # Generate file_no if not provided
         if not self.file_no:
             current_year = datetime.now().year
@@ -75,9 +106,12 @@ class File(models.Model):
             self.status = 'waiting_approval'
         elif self.diagnosis and self.diagnosis.is_approved:
             self.status = 'ready_download'
+        elif self.assigned_sho or self.assigned_data_entry:
+            self.status = 'assigned'
         else:
             self.status = 'pending'
-
+        
+        logger.info(f"File {self.file_no}: Status changed from {previous_status} to {self.status}")
         super().save(*args, **kwargs)
 
     def __str__(self):

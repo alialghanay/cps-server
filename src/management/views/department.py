@@ -3,7 +3,7 @@ from management.models import Department
 from management.serializers import DepartmentSerializer, DepartmentNamesSerializer
 from rest_framework.response import Response
 from rest_framework import status
-from core.adapter import camel_to_snake, snake_to_camel
+from common.adapter import camel_to_snake, snake_to_camel
 
 class DepartmentViewSet(viewsets.ModelViewSet):
     queryset = Department.objects.all()

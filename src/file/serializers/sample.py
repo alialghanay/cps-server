@@ -2,7 +2,7 @@ from rest_framework import serializers
 from file.models import Sample
 from management.models import SubOrgan, Cytology
 from django.contrib.contenttypes.models import ContentType
-from core.adapter import camel_to_snake, snake_to_camel
+from common.adapter import camel_to_snake, snake_to_camel
 
 class SampleSerializer(serializers.ModelSerializer):
     """Serializer for Sample model"""
