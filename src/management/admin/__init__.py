@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import (
+from management.models import (
     MedicalFacility,
     Tumor,
     Organ,

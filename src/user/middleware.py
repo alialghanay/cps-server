@@ -77,13 +77,12 @@ class RoleBasedAccessMiddleware:
 
         # --- Data Entry => (example) also full access
         #     If you need to restrict them, add logic here
-        if role_instance == 'DataEntry':
+        if role_instance in ['DataEntry', 'SHO']:
             return self.get_response(request)
 
         # --- Reception => can access only /api/files/*, block everything else
         if role_instance == 'Reception':
-            print(request.path)
-            if request.path.startswith('/file/api/'):
+            if request.path.startswith('/file/api/') or request.path.startswith('/management/api/'):
                 return self.get_response(request)
             return JsonResponse({'detail': 'Permission denied'}, status=403)
 

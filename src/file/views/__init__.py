@@ -1,11 +1,10 @@
-from .diagnos import DiagnosisViewSet
 from .sample import SampleViewSet
 from .file import FileViewSet
-
+from .report import ReportViewSet
 
 
 __all__ = [
-    'DiagnosisViewSet',
     'SampleViewSet',
     'FileViewSet',
+    'ReportViewSet',
 ]

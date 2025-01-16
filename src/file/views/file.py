@@ -175,30 +175,55 @@ class FileViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["patch"], url_path="approve-diagnosis")
     def approve_diagnosis(self, request, pk=None):
         """
-        A custom endpoint to 'approve' the Diagnosis associated with this File,
-        if user has the right role (e.g., Specialist, Consultant, Admin).
+        A custom endpoint to explicitly 'approve/unapprove' the Diagnosis associated with this File
+        based on the `isApproved` parameter in the request.
+        The approving user is saved as the referring doctor.
         """
         file_obj = self.get_object()
-        
+
         # Check that a Diagnosis actually exists
         if not file_obj.diagnosis:
             return Response({"detail": "No diagnosis found on this file."}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Role check (make sure they can approve)
+        # Role check (make sure they can approve/unapprove)
         user_role = getattr(request, "user_role", None)
-        allowed_approvers = ["Specialist", "Consultant", "Admin"]
-        if user_role not in allowed_approvers:
-            raise PermissionDenied("You do not have permission to approve this diagnosis.")
+        allowed_roles = ["Specialist", "Consultant", "Admin"]
+        if user_role not in allowed_roles:
+            raise PermissionDenied("You do not have permission to approve/unapprove this diagnosis.")
 
-        # If already approved, no need to re-approve
-        if file_obj.diagnosis.is_approved:
-            return Response({"detail": "Diagnosis already approved."}, status=status.HTTP_400_BAD_REQUEST)
+        # Extract the `isApproved` parameter from the request
+        is_approve = request.data.get("isApproved")
+        if is_approve is None:
+            return Response({"detail": "The 'isApproved' parameter is required."}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Approve
-        file_obj.diagnosis.is_approved = True
-        file_obj.diagnosis.save()  # triggers File's save() to set status to 'ready_download' if is_approved
+        # Validate that `isApproved` is a boolean
+        if not isinstance(is_approve, bool):
+            return Response({"detail": "'isApproved' must be a boolean value."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Set the approval state based on `isApproved`
+        file_obj.diagnosis.is_approved = is_approve
+        action = "approved" if is_approve else "unapproved"
+
+        # Update the referring doctor if approved
+        if is_approve:
+            if hasattr(request.user, "doctor"):  # Ensure the user is a Doctor
+                file_obj.referring_doctors = request.user.doctor
+            else:
+                return Response({"detail": "Only doctors can approve this file."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Save the updated diagnosis
+        file_obj.diagnosis.save()
+
+        # Optionally update the file status
+        if is_approve:
+            file_obj.status = "ready_download"
+        else:
+            file_obj.status = "in_progress"  # Or any other status for unapproved
+            file_obj.referring_doctors = None  # Clear referring doctor if unapproved
+
+        file_obj.save()
 
         return Response(
-            {"detail": "Diagnosis approved successfully."}, 
+            {"detail": f"Diagnosis successfully {action}."},
             status=status.HTTP_200_OK
         )

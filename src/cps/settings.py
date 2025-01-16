@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'user',
     'management',
     'file',
+    'analysis',
 ]
 
 MIDDLEWARE = [

@@ -20,7 +20,7 @@ class Diagnosis(models.Model):
     diagnosis = models.TextField()
 
 
-    toummor_type = models.ForeignKey(
+    tumor_type = models.ForeignKey(
         'management.Tumor',
         blank=True,
         null=True,

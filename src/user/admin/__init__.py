@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Employee, Doctor, Patient, User, OTP
+from user.models import Employee, Doctor, Patient, User, OTP
 
 class GroupInline(admin.TabularInline):
     model = User.groups.through  # This links the User model and Group model

@@ -5,7 +5,7 @@ from file.models import File, Sample
 from file.serializers import (
     ClinicDataSerializer,
     SampleSerializer,
-    DiagnosisSerializer,  # for read-only display
+    DiagnosisSerializer,
 )
 from user.serializers import PatientSerializer
 from user.models import Employee, Doctor
@@ -19,7 +19,7 @@ class FileSerializer(serializers.ModelSerializer):
     # Let these nested serializers handle their own create/update logic
     patient = PatientSerializer(required=True)
     clinic_data = ClinicDataSerializer(required=True)
-    diagnosis = serializers.SerializerMethodField(read_only=True)
+    diagnosis = DiagnosisSerializer(required=False)
     sample = SampleSerializer(many=True, required=False)
 
     # Read-only for assigned SHO / Data Entry
@@ -181,29 +181,25 @@ class FileSerializer(serializers.ModelSerializer):
         if "sample" in validated_data:
             samples_data = validated_data.pop("sample")
             self._create_or_update_samples(instance, samples_data, is_update=True)
-
+        
+        print("Diagnosis update")
+        print(validated_data)
         # 4) Diagnosis
-        diagnosis_data = validated_data.pop("diagnosis", None)
-        if diagnosis_data:
+        if "diagnosis" in validated_data:
             # If file is 'ready_download' we block diagnosis modifications
             if instance.status == "ready_download":
                 raise serializers.ValidationError("Cannot modify Diagnosis as the File is ready for download.")
-
-            # If existing diagnosis, update it
-            if instance.diagnosis:
-                diag_serializer = DiagnosisSerializer(
+            diagnosis_data = validated_data.pop("diagnosis")
+            print(diagnosis_data)
+            diag_serializer = DiagnosisSerializer(
                     instance=instance.diagnosis,
                     data=diagnosis_data,
                     context=self.context
                 )
-                diag_serializer.is_valid(raise_exception=True)
-                diag_serializer.save()
-            else:
-                # Create new diagnosis
-                diag_serializer = DiagnosisSerializer(data=diagnosis_data, context=self.context)
-                diag_serializer.is_valid(raise_exception=True)
-                new_diag = diag_serializer.save()
-                instance.diagnosis = new_diag
+            diag_serializer.is_valid(raise_exception=True)
+            new_diag = diag_serializer.save()
+            instance.diagnosis = new_diag
+            
 
         # 5) Update other File fields
         for attr, value in validated_data.items():
@@ -219,15 +215,45 @@ class FileSerializer(serializers.ModelSerializer):
     # -----------------------------------
     def _create_or_update_samples(self, file_obj, samples_data, is_update=False):
         """
-        If is_update=True, we'll typically recreate all the samples,
-        or you can do smarter logic (e.g., update vs. add).
+        Handle creating, updating, and deleting samples for a file.
+        - Updates samples with an `id`.
+        - Creates new samples without an `id`.
+        - Deletes samples not present in the incoming data.
+        - Ensures there is at least one sample.
         """
-        # For now, we'll just clear and re-create
         if is_update:
-            file_obj.sample.clear()
+            # Keep track of incoming sample IDs
+            incoming_sample_ids = [s_data.get("id") for s_data in samples_data if "id" in s_data]
 
-        for s_data in samples_data:
-            sample_serializer = SampleSerializer(data=s_data, context=self.context)
-            sample_serializer.is_valid(raise_exception=True)
-            sample_obj = sample_serializer.save()
-            file_obj.sample.add(sample_obj)
+            # Delete samples not in the incoming data
+            file_obj.sample.exclude(id__in=incoming_sample_ids).delete()
+
+            # Update or create samples
+            for s_data in samples_data:
+                sample_id = s_data.get("id")
+                if sample_id:
+                    # Update existing sample
+                    try:
+                        sample_instance = file_obj.sample.get(id=sample_id)
+                        sample_serializer = SampleSerializer(instance=sample_instance, data=s_data, context=self.context)
+                        sample_serializer.is_valid(raise_exception=True)
+                        sample_serializer.save()
+                    except Sample.DoesNotExist:
+                        raise serializers.ValidationError({"sample": f"Sample with id={sample_id} does not exist."})
+                else:
+                    # Create new sample
+                    sample_serializer = SampleSerializer(data=s_data, context=self.context)
+                    sample_serializer.is_valid(raise_exception=True)
+                    sample_obj = sample_serializer.save()
+                    file_obj.sample.add(sample_obj)
+        else:
+            # Create samples for a new file
+            for s_data in samples_data:
+                sample_serializer = SampleSerializer(data=s_data, context=self.context)
+                sample_serializer.is_valid(raise_exception=True)
+                sample_obj = sample_serializer.save()
+                file_obj.sample.add(sample_obj)
+
+        # Validation: Ensure at least one sample exists
+        if file_obj.sample.count() == 0:
+            raise serializers.ValidationError({"sample": "At least one sample is required."})

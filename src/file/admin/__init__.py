@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import ClinicData, Diagnosis, File, Sample
+from file.models import ClinicData, Diagnosis, File, Sample
 
 # Register your models here.
 @admin.register(ClinicData)

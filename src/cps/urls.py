@@ -29,6 +29,7 @@ urlpatterns = [
     path('management/', include('management.urls')),
     path('auth/', include('user.urls')),
     path('file/' , include('file.urls')),
+    path('analysis/', include('analysis.urls')),
 ]
 
 if settings.DEBUG:

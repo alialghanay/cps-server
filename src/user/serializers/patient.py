@@ -67,9 +67,16 @@ class PatientSerializer(serializers.ModelSerializer):
         return data
 
     def validate_username(self, username):
-        """Ensure that the username is unique."""
+        """Ensure that the username is unique only if it has changed."""
+        instance = getattr(self, "instance", None)
+        if instance and instance.username == username:
+            # Skip validation if the username has not changed
+            return username
+
         if Patient.objects.filter(username=username).exists():
             raise serializers.ValidationError("Username must be unique.")
+
+        return username
         
     def create(self, validated_data):
         """Automatically set username and system-generated password."""
@@ -149,4 +156,21 @@ class PatientSerializer(serializers.ModelSerializer):
     def to_internal_value(self, data):
         # Convert camelCase to snake_case
         data = {camel_to_snake(k): v for k, v in data.items()}
+       # Check if `nationality` is already a model instance
+        if isinstance(data.get("nationality"), National):
+            data["nationality"] = data["nationality"].id  # Use its ID
+        elif isinstance(data.get("nationality"), dict):
+            data["nationality"] = data["nationality"].get("id")  # Extract ID from the dict
+
+        # Similarly handle `city` and `residence`
+        if isinstance(data.get("city"), City):
+            data["city"] = data["city"].id
+        elif isinstance(data.get("city"), dict):
+            data["city"] = data["city"].get("id")
+
+        if isinstance(data.get("residence"), City):
+            data["residence"] = data["residence"].id
+        elif isinstance(data.get("residence"), dict):
+            data["residence"] = data["residence"].get("id")
+
         return super().to_internal_value(data)

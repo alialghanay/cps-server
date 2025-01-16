@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>مستشفي طرابلس المركزي</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+      }
+      .header {
+        text-align: center;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+      }
+      table,
+      th,
+      td {
+        border: 1px solid black;
+      }
+      th,
+      td {
+        padding: 10px;
+        text-align: left;
+      }
+      .logo {
+        width: 100px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <img src="../media/logo.svg" alt="Logo" class="logo" />
+      <h1>مستشفي طرابلس المركزي</h1>
+    </div>
+
+    <table>
+      <tr>
+        <th>Patient Name</th>
+        <td>{{ patient.full_name_in_english }}</td>
+        <th>Age/Gender</th>
+        <td>{{ patient.age }}/{{ patient.gender }}</td>
+      </tr>
+      <tr>
+        <th>Date of Sample</th>
+        <td>{{ clinic_data.sample_date }}</td>
+        <th>Hospital/Clinic</th>
+        <td>{{ clinic_data.medical_facility }}</td>
+      </tr>
+    </table>
+
+    <h2>Clinical Data</h2>
+    <p>{{ clinic_data.histroy }}</p>
+
+    <h2>Gross Examination</h2>
+    <p>{{ diagnosis.macroscopic }}</p>
+
+    <h2>Microscopically</h2>
+    <p>{{ diagnosis.microscopic }}</p>
+
+    <h2>Diagnosis</h2>
+    <p>{{ diagnosis.diagnosis }}</p>
+
+    <h2>Samples</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Type</th>
+          <th>Source</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sample in samples %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ sample.sample_type }}</td>
+          <td>{{ sample.sample_source }}</td>
+          <td>{{ sample.sample_date }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </body>
+</html>
