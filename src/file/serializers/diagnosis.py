@@ -29,7 +29,7 @@ class DiagnosisSerializer(serializers.ModelSerializer):
         data = {camel_to_snake(k): v for k, v in data.items()}
 
         # Convert Tumor instance to its primary key if necessary
-        if isinstance(data.get("toummor_type"), Tumor):
-            data["toummor_type"]= data["toummor_type"].id
+        if isinstance(data.get("tumor_type"), Tumor):
+            data["tumor_type"]= data["tumor_type"].id
 
         return super().to_internal_value(data)

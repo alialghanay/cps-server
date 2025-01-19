@@ -69,7 +69,7 @@ class ReportViewSet(viewsets.ViewSet):
                 return Response({"detail": f"File is not ready for download. Current status: {file_obj.status}"},
                                 status=status.HTTP_400_BAD_REQUEST)
         elif user_role == "Patient":
-            if file_obj.patient != user:
+            if file_obj.patient.id != user.id:
                 return Response({"detail": "You do not have access to this file."}, status=status.HTTP_403_FORBIDDEN)
             if file_obj.status != "ready_download":
                 return Response({"status": file_obj.status}, status=status.HTTP_200_OK)
@@ -92,3 +92,30 @@ class ReportViewSet(viewsets.ViewSet):
         response = HttpResponse(pdf, content_type="application/pdf")
         response["Content-Disposition"] = f'inline; filename="file_report_{file_obj.file_no}.pdf"'
         return response
+    
+   
+    @action(detail=False, methods=["get"], url_path="patient-report")
+    def get_patient_report(self, request):
+        """
+        Retrieve the single report for the Patient user.
+        - Only fetch the most recent file belonging to the patient.
+        """
+        user = request.user
+        user_role = getattr(request, "user_role", None)
+
+        if user_role != "Patient":
+            return Response(
+                {"detail": "You do not have permission to access patient-specific reports."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # Fetch the most recent file for the patient
+        file_obj = File.objects.filter(patient=user).order_by("-created_at").first()
+
+        if not file_obj:
+            return Response({"detail": "No reports available."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Serialize the file data
+        serializer = FileSerializer(file_obj)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)

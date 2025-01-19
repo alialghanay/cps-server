@@ -2,6 +2,7 @@ from django.http import JsonResponse
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework.exceptions import AuthenticationFailed
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 
@@ -82,13 +83,13 @@ class RoleBasedAccessMiddleware:
 
         # --- Reception => can access only /api/files/*, block everything else
         if role_instance == 'Reception':
-            if request.path.startswith('/file/api/') or request.path.startswith('/management/api/'):
+            if request.path.startswith('/file/api/') or request.path.startswith('/management/api/') or request.path.startswith('/analysis/'):
                 return self.get_response(request)
             return JsonResponse({'detail': 'Permission denied'}, status=403)
 
         # --- Patient => can access only /restricted-to-patient/* 
         if role_instance == 'Patient':
-            if request.path.startswith('/restricted-to-patient/'):
+            if request.path in ['/file/api/reports/patient-report/'] or re.match(r'^/file/api/reports/\d+/generate-pdf/$', request.path):
                 return self.get_response(request)
             return JsonResponse({'detail': 'Permission denied'}, status=403)
 
