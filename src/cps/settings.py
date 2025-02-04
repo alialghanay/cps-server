@@ -15,9 +15,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-%lqfv*6&056jlxw%=914wv=26k+9*kbhgonbhr6_^z*(cd4f5)'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = int(os.environ.get('DEBUG', default=0))
+DEBUG = True
 
 ALLOWED_HOSTS = []
+
 
 
 # Application definition
@@ -125,7 +126,14 @@ EMAIL_HOST_USER = 'alialghanay6@gmail.com'  # Replace with your email
 EMAIL_HOST_PASSWORD = 'hzqz lrie nwoc isez'  # Replace with your app password
 
 # Static files (CSS, JavaScript, Images)
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATICFILES_DIRS = [
+    os.path.join(BASE_DIR, 'static'),
+]
+# STATICFILES_DIRS = [
+#     BASE_DIR / "static",
+#     "/var/www/static/",
+# ]
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

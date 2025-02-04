@@ -1,6 +1,4 @@
 from django.db import models
-from django.contrib.contenttypes.models import ContentType
-from django.contrib.contenttypes.fields import GenericForeignKey
 from .clinic_data import ClinicData
 from .diagnosis import Diagnosis
 from .smaple import Sample
@@ -13,16 +11,13 @@ logger = logging.getLogger(__name__)
 class File(models.Model):
     """Model for File."""
 
-    # Generic Foreign Key for the user who created the file
-    content_type = models.ForeignKey(
-        ContentType,
+    created_by = models.ForeignKey(
+        User,
         blank=True,
         null=True,
         on_delete=models.SET_NULL,
-        limit_choices_to={'model__in': ['admin', 'doctor', 'reception']}
+        related_name='created_files'
     )
-    object_id = models.PositiveIntegerField()
-    created_by = GenericForeignKey('content_type', 'object_id')
 
     # patient that the file belongs
     patient = models.ForeignKey(

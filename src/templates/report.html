@@ -1,89 +1,79 @@
+{% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar">
   <head>
     <meta charset="UTF-8" />
     <title>مستشفي طرابلس المركزي</title>
-    <style>
-      body {
-        font-family: Arial, sans-serif;
-        margin: 20px;
-      }
-      .header {
-        text-align: center;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-top: 20px;
-      }
-      table,
-      th,
-      td {
-        border: 1px solid black;
-      }
-      th,
-      td {
-        padding: 10px;
-        text-align: left;
-      }
-      .logo {
-        width: 100px;
-      }
-    </style>
   </head>
+  <link rel="stylesheet" href="{% static 'styles/report.css' %}" />
   <body>
+    <!-- Header Section -->
     <div class="header">
-      <img src="../media/logo.svg" alt="Logo" class="logo" />
-      <h1>مستشفي طرابلس المركزي</h1>
+      <div class="header-section">
+        <h3 class="red-text">دولة ليبيا</h2>
+        <h3>مستشفي طرابلس المركزي</h1>
+        <h3>قسم علم الامراض</h3>
+      </div>
+
+      <img src="{% static 'images/logo.svg' %}" alt="Logo" class="logo" />
+
+      <div class="header-section">
+        <h3 class="red-text">STATE OF LIBYA</h2>
+        <h3>TRIPOLI CENTRAL HOSPITAL</h1>
+        <h3>DEPARTMENT OF PATHOLOGY</h3>
+      </div>
     </div>
-
+    <!-- File Information Table -->
+    <h2>معلومات الملف</h2>
     <table>
       <tr>
-        <th>Patient Name</th>
-        <td>{{ patient.full_name_in_english }}</td>
-        <th>Age/Gender</th>
-        <td>{{ patient.age }}/{{ patient.gender }}</td>
-      </tr>
-      <tr>
-        <th>Date of Sample</th>
-        <td>{{ clinic_data.sample_date }}</td>
-        <th>Hospital/Clinic</th>
-        <td>{{ clinic_data.medical_facility }}</td>
+        <th>رقم الملف</th>
+        <td>{{ file.file_no }}</td>
+        <th>الحالة</th>
+        <td>{{ file.get_status_display }}</td>
       </tr>
     </table>
 
-    <h2>Clinical Data</h2>
-    <p>{{ clinic_data.histroy }}</p>
-
-    <h2>Gross Examination</h2>
-    <p>{{ diagnosis.macroscopic }}</p>
-
-    <h2>Microscopically</h2>
-    <p>{{ diagnosis.microscopic }}</p>
-
-    <h2>Diagnosis</h2>
-    <p>{{ diagnosis.diagnosis }}</p>
-
-    <h2>Samples</h2>
+    <!-- Patient Information Table -->
+    <h2>معلومات المريض</h2>
     <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Type</th>
-          <th>Source</th>
-          <th>Date</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for sample in samples %}
-        <tr>
-          <td>{{ forloop.counter }}</td>
-          <td>{{ sample.sample_type }}</td>
-          <td>{{ sample.sample_source }}</td>
-          <td>{{ sample.sample_date }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
+      <tr>
+        <th>الاسم</th>
+        <th>الاسم الكامل (بالعربية)</th>
+        <th>البريد الإلكتروني</th>
+        <th>رقم الهاتف</th>
+      </tr>
+      <tr>
+        <td>
+          {{ patient.first_name }} {{ patient.middle_name|default:'' }} {{ patient.last_name }}
+        </td>
+        <td>{{ patient.full_name_in_arabic }}</td>
+        <td>{{ patient.email }}</td>
+        <td>{{ patient.phone_number }}</td>
+      </tr>
     </table>
+
+    <!-- Clinical Data -->
+     <div class="clinical-data">
+      
+       <h2 class="clinical-data-lebal">Gross Examination</h2>
+       <p class="clinical-data-text">{{ diagnosis.macroscopic }}</p>
+   
+       <h2 class="clinical-data-lebal">Microscopically</h2>
+       <p class="clinical-data-text">{{ diagnosis.microscopic }}</p>
+   
+       <h2 class="clinical-data-lebal">Diagnosis</h2>
+       <p class="clinical-data-text">{{ diagnosis.diagnosis }}</p>
+     </div>
+      <!-- Footer Section -->
+      <div class="footer">
+        <div class="doctor-signature">
+          <p>د. {{ file.referring_doctors|default:"_________________" }}</p>
+          <p class="signature-line">التوقيع: ___________________</p>
+        </div>
+        <div class="assigned-sho">
+          <p>د. {{ file.assigned_sho|default:"_________________" }}</p>
+        </div>
+      </div>
   </body>
 </html>

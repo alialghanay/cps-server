@@ -4,7 +4,7 @@ from django.db import models
 
 class User(AbstractUser):
     """Base user model to handle shared user fields."""
-    phone_number = models.CharField(max_length=15, null=True, blank=True)
+    phone_number = models.CharField(max_length=15, null=True, blank=True, unique=True)
     address = models.TextField(null=True, blank=True)
 
     def has_role(self, role):

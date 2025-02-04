@@ -23,17 +23,6 @@ class Doctor(User):
         return True
 
     def can_approve_report(self):
-        return self.role == "specialist" or self.role == "consultant"  # Updated based on role
-    # # Groups and permissions (overridden to avoid clash)
-    # groups = models.ManyToManyField(
-    #     'auth.Group',
-    #     related_name='doctor_users',
-    #     blank=True,
-    #     help_text='The groups this user belongs to.'
-    # )
-    # user_permissions = models.ManyToManyField(
-    #     'auth.Permission',
-    #     related_name='doctor_permissions',
-    #     blank=True,
-    #     help_text='Specific permissions for this user.'
-    # )
+        return self.role == "specialist" or self.role == "consultant"  
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"

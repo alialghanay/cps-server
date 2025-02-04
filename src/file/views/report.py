@@ -8,7 +8,7 @@ from weasyprint import HTML
 from django.http import HttpResponse
 from file.models import File
 from file.serializers import FileSerializer
-
+from django.templatetags.static import static
 
 class ReportViewSet(viewsets.ViewSet):
     """
@@ -76,7 +76,10 @@ class ReportViewSet(viewsets.ViewSet):
         else:
             return Response({"detail": "You do not have permission to access this file."},
                             status=status.HTTP_403_FORBIDDEN)
-
+        
+        # Set up absolute URL for static files
+        static_url = request.build_absolute_uri(static(""))
+        print(static_url)
         # Render the PDF
         context = {
             "file": file_obj,
@@ -84,9 +87,11 @@ class ReportViewSet(viewsets.ViewSet):
             "clinic_data": file_obj.clinic_data,
             "diagnosis": file_obj.diagnosis,
             "samples": file_obj.sample.all(),
+            "static_url": static_url,
         }
+
         html_content = render_to_string("report.html", context)
-        pdf = HTML(string=html_content).write_pdf()
+        pdf = HTML(string=html_content, base_url=static_url).write_pdf()
 
         # Serve the PDF as a response
         response = HttpResponse(pdf, content_type="application/pdf")

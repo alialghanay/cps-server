@@ -28,7 +28,7 @@ class FileViewSet(viewsets.ModelViewSet):
     # Roles that can create
     ALLOWED_CREATE_ROLES = ["Reception", "DataEntry", "Specialist", "Consultant", "Admin"]
     # Roles that can update (excludes "reception" if the file has a diagnosis)
-    ALLOWED_UPDATE_ROLES = ["DataEntry", "Specialist", "Consultant", "Admin"]
+    ALLOWED_UPDATE_ROLES = ["DataEntry", "Specialist", "Consultant", "Admin", "SHO"]
 
     def get_permissions(self):
         """

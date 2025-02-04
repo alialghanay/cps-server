@@ -16,13 +16,11 @@ class Patient(User):
         ('female', 'Female'),
     ]
 
-    gender = models.CharField(max_length=6, choices=GENDER_CHOICES, null=True, blank=True)  # Added
+    gender = models.CharField(max_length=6, choices=GENDER_CHOICES, null=True, blank=True)
 
-    nationality = models.ForeignKey('management.National', null=True, blank=True, on_delete=models.SET_NULL)  # Changed to SET_NULL
+    nationality = models.ForeignKey('management.National', null=True, blank=True, on_delete=models.SET_NULL)
 
-    national_id = models.CharField(max_length=11, null=True, blank=True)  # Added
-
-    passport_number = models.CharField(max_length=50, null=True, blank=True)  # Added
+    id_or_passport = models.CharField(max_length=50, unique=True, null=True, blank=True)
     
     city = models.ForeignKey('management.City', null=True, blank=True, on_delete=models.SET_NULL, related_name='patients_in_city')  # Added
 

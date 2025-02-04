@@ -1,6 +1,4 @@
 from rest_framework import serializers
-from django.contrib.contenttypes.models import ContentType
-
 from file.models import File, Sample
 from file.serializers import (
     ClinicDataSerializer,
@@ -26,9 +24,11 @@ class FileSerializer(serializers.ModelSerializer):
     assigned_sho = serializers.SerializerMethodField()
     assigned_data_entry = serializers.SerializerMethodField()
 
+    nationality_name = serializers.SerializerMethodField()
+
     class Meta:
         model = File
-        exclude = ["content_type", "object_id"]  # or fields="__all__"
+        fields="__all__"
 
     # -----------------------------------
     # Representation Helpers
@@ -38,6 +38,9 @@ class FileSerializer(serializers.ModelSerializer):
         # Re-inject the patient after the parent's representation
         data["patient"] = self.get_patient(instance)
         return {snake_to_camel(k): v for k, v in data.items()}
+    
+    def get_nationality_name(self, obj):
+        return obj.patient.nationality.name
 
     def to_internal_value(self, data):
         data = {camel_to_snake(k): v for k, v in data.items()}
@@ -102,7 +105,6 @@ class FileSerializer(serializers.ModelSerializer):
         Create a new File along with its nested objects (patient, clinic_data, samples).
         """
         user = self.context["request"].user
-        content_type = ContentType.objects.get_for_model(Employee if user.is_employee() else Doctor)
 
         # Extract nested data so we can call child serializers
         patient_data = validated_data.pop("patient")
@@ -120,8 +122,7 @@ class FileSerializer(serializers.ModelSerializer):
         clinic_data = clinic_serializer.save()
 
         # Build the File instance
-        validated_data["content_type"] = content_type
-        validated_data["object_id"] = user.id
+        validated_data["created_by"] = user
         validated_data["updated_by"] = user
         file_obj = super().create(validated_data)
 
@@ -134,78 +135,64 @@ class FileSerializer(serializers.ModelSerializer):
         self._create_or_update_samples(file_obj, samples_data)
 
         return file_obj
-
     def update(self, instance, validated_data):
         """
         Update the File and nested objects (except diagnosis is partially handled here).
+        Ensures `patient` and `clinic_data` **must exist** and are **only updated** (never created).
         """
-        # 1) Patient
+
+        # 1) Patient - Ensure it exists and update
         if "patient" in validated_data:
             patient_data = validated_data.pop("patient")
-            if instance.patient:
-                # Update existing Patient
-                patient_serializer = PatientSerializer(
-                    instance=instance.patient,
-                    data=patient_data,
-                    context=self.context
-                )
-                patient_serializer.is_valid(raise_exception=True)
-                patient_serializer.save()
-            else:
-                # Create new Patient
-                patient_serializer = PatientSerializer(data=patient_data, context=self.context)
-                patient_serializer.is_valid(raise_exception=True)
-                new_patient = patient_serializer.save()
-                instance.patient = new_patient
+            if not instance.patient:
+                raise serializers.ValidationError({"patient": "Patient must already exist."})
+            
+            patient_serializer = PatientSerializer(
+                instance=instance.patient,  # ✅ Ensures update only
+                data=patient_data,
+                context=self.context
+            )
+            patient_serializer.is_valid(raise_exception=True)
+            patient_serializer.save()
 
-        # 2) Clinic Data
+        # 2) Clinic Data - Ensure it exists and update
         if "clinic_data" in validated_data:
             clinic_data_data = validated_data.pop("clinic_data")
-            if instance.clinic_data:
-                # Update existing
-                clinic_serializer = ClinicDataSerializer(
-                    instance=instance.clinic_data,
-                    data=clinic_data_data,
-                    context=self.context
-                )
-                clinic_serializer.is_valid(raise_exception=True)
-                clinic_serializer.save()
-            else:
-                # Create new
-                clinic_serializer = ClinicDataSerializer(data=clinic_data_data, context=self.context)
-                clinic_serializer.is_valid(raise_exception=True)
-                new_clinic = clinic_serializer.save()
-                instance.clinic_data = new_clinic
+            if not instance.clinic_data:
+                raise serializers.ValidationError({"clinic_data": "Clinic Data must already exist."})
+            
+            clinic_serializer = ClinicDataSerializer(
+                instance=instance.clinic_data,  # ✅ Ensures update only
+                data=clinic_data_data,
+                context=self.context
+            )
+            clinic_serializer.is_valid(raise_exception=True)
+            clinic_serializer.save()
 
-        # 3) Samples
+        # 3) Samples - Allow updating or adding new ones
         if "sample" in validated_data:
             samples_data = validated_data.pop("sample")
             self._create_or_update_samples(instance, samples_data, is_update=True)
-        
-        print("Diagnosis update")
-        print(validated_data)
-        # 4) Diagnosis
+
+        # 4) Diagnosis - Ensure valid update
         if "diagnosis" in validated_data:
-            # If file is 'ready_download' we block diagnosis modifications
             if instance.status == "ready_download":
                 raise serializers.ValidationError("Cannot modify Diagnosis as the File is ready for download.")
-            diagnosis_data = validated_data.pop("diagnosis")
-            print(diagnosis_data)
-            diag_serializer = DiagnosisSerializer(
-                    instance=instance.diagnosis,
-                    data=diagnosis_data,
-                    context=self.context
-                )
-            diag_serializer.is_valid(raise_exception=True)
-            new_diag = diag_serializer.save()
-            instance.diagnosis = new_diag
             
+            diagnosis_data = validated_data.pop("diagnosis")
+            diag_serializer = DiagnosisSerializer(
+                instance=instance.diagnosis,  # ✅ Update only if exists
+                data=diagnosis_data,
+                context=self.context
+            )
+            diag_serializer.is_valid(raise_exception=True)
+            instance.diagnosis = diag_serializer.save()
 
-        # 5) Update other File fields
+        # 5) Update other fields of File
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
 
-        # Mark who last updated
+        # ✅ Mark who last updated
         instance.updated_by = self.context["request"].user
         instance.save()
         return instance

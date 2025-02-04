@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 class PatientSerializer(serializers.ModelSerializer):
     """Serializer for Patient model."""
     name = serializers.SerializerMethodField()
-    id_or_passport = serializers.SerializerMethodField()
+    id_or_passport = serializers.CharField(required=False, allow_null=True, allow_blank=True)  # ✅ Optional
     password = serializers.CharField(write_only=True, required=False)
     nationality = serializers.PrimaryKeyRelatedField(queryset=National.objects.all())
     city = serializers.PrimaryKeyRelatedField(queryset=City.objects.all())
@@ -21,7 +21,7 @@ class PatientSerializer(serializers.ModelSerializer):
     last_name = serializers.CharField(write_only=True, required=True)
     middle_name = serializers.CharField(write_only=True, required=False, allow_blank=True, allow_null=True)
     username = serializers.CharField(write_only=True, required=False)
-
+    phone_number = serializers.CharField(required=True)  # ✅ Now required
     class Meta:
         model = Patient
         fields = "__all__"
@@ -29,22 +29,21 @@ class PatientSerializer(serializers.ModelSerializer):
     def get_name(self, obj):
         """Concatenate first_name, middle_name, and last_name to create full_name."""
         return f"{obj.first_name} {obj.middle_name} {obj.last_name}".strip()
-
-    def get_id_or_passport(self, obj):
-        """Show national_id for Libyans, and passport_number for non-Libyans."""
-        if obj.nationality.name == "ليبي" and obj.national_id:
-            return  obj.national_id
-        elif obj.passport_number:
-            return obj.passport_number
-        return None
+    
+    def validate_id_or_passport(self, value):
+        """Ensure that id_or_passport is optional but follows proper format."""
+        if value and len(value) < 5:
+            raise serializers.ValidationError("ID or Passport number is too short.")
+        return value
 
     def validate(self, data):
         """Ensure either national_id or passport_number is provided and valid."""
         instance = getattr(self, "instance", None)
-        national_id = data.get("national_id", getattr(instance, "national_id", None))
-        passport_number = data.get("passport_number", getattr(instance, "passport_number", None))
+        phone_number = data.get("phone_number", getattr(instance, "phone_number", None))
+        id_or_passport = data.get("id_or_passport", getattr(instance, "id_or_passport", None))
         nationality = data.get("nationality", getattr(instance, "nationality", None))
         middle_name = data.get("middle_name", getattr(instance, "middle_name", None))
+        
         
       # Remove middle_name if blank or None
         if not middle_name:
@@ -52,17 +51,13 @@ class PatientSerializer(serializers.ModelSerializer):
             
 
 
-        # Check if the nationality is Libyan
-        if nationality.name == "ليبي":
-            if not national_id:
-                raise serializers.ValidationError("National ID is required for Libyan nationality.")
-        else:
-            # For non-Libyan nationalities, passport_number is required
-            if not passport_number:
-                raise serializers.ValidationError("Passport number is required for non-Libyan nationality.")
+       # Phone number is required
+        if not phone_number:
+            raise serializers.ValidationError("Phone number is required.")
 
-        # Validate username uniqueness
-        self.validate_username(data.get('username'))
+        # If nationality is Libyan, id_or_passport should be valid if provided
+        if nationality.name == "ليبي" and id_or_passport and len(id_or_passport) != 11:
+            raise serializers.ValidationError("A valid National ID (11 digits) is required for Libyans.")
 
         return data
 
@@ -80,16 +75,10 @@ class PatientSerializer(serializers.ModelSerializer):
         
     def create(self, validated_data):
         """Automatically set username and system-generated password."""
-        national_id = validated_data.get("national_id")
-        passport_number = validated_data.get("passport_number")
+        phone_number = validated_data.get("phone_number")
+        username = phone_number
 
         # Determine username
-        if national_id:
-            username = national_id
-        elif passport_number:
-            username = passport_number
-        else:
-            raise serializers.ValidationError("Either national_id or passport_number must be provided.")
 
         # Validate username uniqueness
         self.validate_username(username)
@@ -110,30 +99,26 @@ class PatientSerializer(serializers.ModelSerializer):
         return patient
 
     def update(self, instance, validated_data):
-        """Update the Patient instance."""
-        national_id = validated_data.get("national_id", instance.national_id)
-        passport_number = validated_data.get("passport_number", instance.passport_number)
-        logger.info(f"national_id: {national_id}, passport_number: {passport_number}")
+        """Update the Patient instance without forcing phone number validation if unchanged."""
+        phone_number = validated_data.get("phone_number", instance.phone_number)
+        username = validated_data.get("username", instance.username)
 
-        # Determine username
-        if national_id:
-            username = national_id
-        elif passport_number:
-            username = passport_number
-        else:
-            raise serializers.ValidationError("Either national_id or passport_number must be provided.")
+        logger.info(f"Updating Patient: {instance.id}, Phone Number: {phone_number}")
 
+        username = phone_number
+       
         # Validate username uniqueness
         self.validate_username(username)
 
-        # Check if the username is changing
+         # Check if the username is changing
         if instance.username != username:
             instance.username = username
 
-        # Update the instance with the new data
+        # ✅ Update other fields in the instance
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
-        logger.info(f"instance: {instance}")
+
+        logger.info(f"Updated instance: {instance}")
         instance.save()
         return instance
 
