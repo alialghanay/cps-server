@@ -8,11 +8,11 @@ from .views import (
     TumorDistributionView,
     SpeechRecognitionView,
     PathologyVQAView,
-    ActivityLogViewSet,
+    # ActivityLogViewSet,
 )
 
 router = DefaultRouter()
-router.register("activity-logs", ActivityLogViewSet, basename="activity-log")
+# router.register("activity-logs", ActivityLogViewSet, basename="activity-log")
 
 urlpatterns = [
     path("", include(router.urls)),

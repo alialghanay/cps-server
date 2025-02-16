@@ -16,7 +16,7 @@ class TokenRefreshFormView(APIView):
         refresh_token = request.data.get('refresh')
 
         if not refresh_token:
-            return Response({'detail': 'Refresh token is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': 'مطلوب رمز التحديث.'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             refresh = RefreshToken(refresh_token)
@@ -25,7 +25,7 @@ class TokenRefreshFormView(APIView):
                 snake_to_camel('access'): str(access_token)
             })
         except Exception as e:
-            return Response({'detail': 'Invalid refresh token.'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({'detail': 'رمز التحديث غير صالح.'}, status=status.HTTP_401_UNAUTHORIZED)
         
 
 class TokenObtainPairFormView(APIView):
@@ -37,12 +37,12 @@ class TokenObtainPairFormView(APIView):
         password = request.data.get('password')
 
         if not username or not password:
-            return Response({'detail': 'Username and password are required.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': 'اسم المستخدم وكلمة المرور مطلوبان.'}, status=status.HTTP_400_BAD_REQUEST)
 
         user = authenticate(username=username, password=password)
 
         if user is None:
-            return Response({'detail': 'Invalid credentials.'}, status=status.HTTP_401_UNAUTHORIZED)
+            return Response({'detail': 'اسم المستخدم او كلمة المرور غير صالحان'}, status=status.HTTP_401_UNAUTHORIZED)
         
         # Determine user type
         if hasattr(user, 'employee'):

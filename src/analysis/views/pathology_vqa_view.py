@@ -1,3 +1,4 @@
+# stil working on this View i don't think it's will be ready in time
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from transformers import AutoTokenizer, AutoProcessor, AutoModelForVision2Seq

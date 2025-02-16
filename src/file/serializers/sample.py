@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from file.models import Sample
+from file.models import Sample, SampleType
 from management.models import SubOrgan, Cytology
 from django.contrib.contenttypes.models import ContentType
 from common.adapter import camel_to_snake, snake_to_camel
@@ -20,18 +20,18 @@ class SampleSerializer(serializers.ModelSerializer):
         sample_type = data.get("sample_type")
         sample_source = data.get("sample_source")
 
-        if sample_type == "cytology":
-            # Validate against Cytology for `cytology` sample type
-            if not Cytology.objects.filter(id=sample_source.id).exists():
+        # Ensure sample_source is properly assigned
+        if sample_type == SampleType.CYTOLOGY:
+            if not isinstance(sample_source, Cytology):
                 raise serializers.ValidationError(
                     {"sample_source": "Cytology samples must be related to a Cytology object."}
                 )
         else:
-            # Default to SubOrgan validation
-            if not SubOrgan.objects.filter(id=sample_source.id).exists():
+            if not isinstance(sample_source, SubOrgan):
                 raise serializers.ValidationError(
-                    {"sample_source": "SubOrgan samples must be related to a SubOrgan object."}
+                    {"sample_source": "Non-cytology samples must be related to a SubOrgan object."}
                 )
+
         return data
 
     def save_generic_fk_fields(self, validated_data):

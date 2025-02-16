@@ -1,3 +1,5 @@
+# stopped working on this model for no time left
+# there's no front end implementation for this model or any business logic that requires it
 from django.db import models
 from django.contrib.auth import get_user_model
 from file.models import File

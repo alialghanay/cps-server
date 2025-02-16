@@ -18,7 +18,7 @@ class ResetPasswordView(APIView):
     def post(self, request, *args, **kwargs):
         step = request.data.get("step")  # Extract the step from the request
         if not step:
-            return Response({"error": "Step is required."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "الخطوة مطلوبة."}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = ResetPasswordSerializer(data=request.data, context={"step": step})
 
@@ -43,4 +43,4 @@ class ResetPasswordView(APIView):
                 return Response(result, status=status.HTTP_200_OK)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        return Response({"error": "Invalid step provided."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"error": "الخطوة المقدمة غير صالحة."}, status=status.HTTP_400_BAD_REQUEST)

@@ -19,8 +19,7 @@ class RoleBasedAccessMiddleware:
             request.path.startswith('/admin')
             or request.path in [
                 '/auth/login/',
-                '/auth/token/',
-                '/auth/token/refresh/',
+                '/auth/refresh/',
                 '/auth/reset-password/'
             ]
         ):
